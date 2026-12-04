@@ -39,10 +39,5 @@ function build() {
       h('label', { class: 'check' }, practice, h('span', {}, h('strong', {}, 'Practice mode'), h('br'),
         h('span', { class: 'muted small' }, 'Use a simulated node and sonde. Good for training or trying the app before the hardware arrives. Nothing is sent over Bluetooth.'))),
       app.practice ? h('label', { class: 'field', style: { maxWidth: '360px', marginTop: '8px' } }, h('span', {}, 'Simulated instrument'),
-        h('select', { onchange: e => app.setPracticeModel(e.target.value) }, supportedModels().map(m => h('option', { value: m.id, selected: m.id === app.practiceModel }, m.name)))) : null),
-    h('div', { class: 'card flat' }, h('h3', {}, 'You will need'),
-      h('ul', {}, h('li', {}, 'Dragino RS485-LB node (US915) with its password sticker'), h('li', {}, 'An In-Situ instrument with Modbus (see Help → Supported instruments) and its cable (bare-wire end, or one you can cut: the app shows how)'),
-        h('li', {}, 'An adjustable boost converter (5 V in, 12 V out)'),
-        h('li', {}, 'Small flat screwdriver, multimeter, wire stripper, side cutters, electrical tape'),
-        h('li', {}, 'Chrome or Edge on a laptop or Android phone/tablet (iPhone/iPad are not supported)'))));
+        h('select', { onchange: e => app.setPracticeModel(e.target.value) }, supportedModels().map(m => h('option', { value: m.id, selected: m.id === app.practiceModel }, m.name)))) : null));
 }

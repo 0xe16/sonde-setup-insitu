@@ -133,7 +133,7 @@ const RENDER = {
         h('li', {}, 'Two short pieces of hook-up wire for the booster'))),
       h('div', { class: 'card flat' }, h('h3', {}, 'Information'), h('ul', {},
         h('li', {}, 'The sticker on the node or its box (node ID and password)'),
-        h('li', {}, 'This page open in Chrome or Edge, within a few metres of the node')))),
+        h('li', {}, 'This page open in Chrome or Edge on a laptop or Android phone/tablet (iPhone and iPad cannot use Bluetooth here), within a few metres of the node')))),
     app.practice ? h('div', { class: 'note warn' }, 'Practice mode is on: the node and sonde are simulated, so you can click through every step without hardware.') : null,
     h('div', { class: 'card quick' }, h('h3', {}, 'Done this before?'),
       h('p', {}, 'Quick setup skips the cable, wiring and power-on instructions and goes straight to connecting. You can open any step from the list on the left at any time.'),

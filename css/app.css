@@ -193,6 +193,8 @@ table.conn th { color: var(--muted); font-weight: 600; font-size: .85rem; }
 .problem { border: 1px solid var(--bad); background: var(--bad-soft); border-radius: var(--radius); padding: 16px 18px; margin: 12px 0; }
 .problem h3 { color: var(--bad); }
 .problem ol { margin: 8px 0 12px; padding-left: 1.3rem; } .problem li { margin-bottom: 4px; }
+.first-fix { background: var(--surface); border-left: 4px solid var(--bad); border-radius: 6px; padding: 8px 12px; margin: 8px 0; } .first-fix p { margin: 4px 0 0; }
+.problem details.more-fixes { font-size: 1rem; }
 .problem details { font-size: .85rem; margin-bottom: 10px; } .problem pre { white-space: pre-wrap; word-break: break-all; font-size: .8rem; }
 
 /* camera */

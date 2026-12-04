@@ -58,7 +58,9 @@ export function problem(codeOrErr, { onRetry, retryLabel = 'Try again', extra } 
   if (r.code === 'CANCELLED') return h('div', { class: 'note' }, 'Stopped. Nothing else was sent to the node.');
   return h('div', { class: 'problem', role: 'alert' },
     h('h3', {}, r.title), h('p', {}, r.plain),
-    r.checks.length ? [h('strong', {}, 'What to check'), h('ol', {}, r.checks.map(c => h('li', {}, c)))] : null,
+    r.checks.length ? h('div', { class: 'first-fix' }, h('strong', {}, 'Try this first'), h('p', {}, r.checks[0])) : null,
+    r.checks.length > 1 ? h('details', { class: 'more-fixes' }, h('summary', {}, 'If that does not help (' + (r.checks.length - 1) + ' more)'),
+      h('ol', {}, r.checks.slice(1).map(c => h('li', {}, c)))) : null,
     extra || null,
     (detail || raw) ? h('details', {}, h('summary', {}, 'Technical details'), h('pre', {}, 'Code: ' + r.code + '\n' + detail + (raw ? '\n\nNode output:\n' + raw : ''))) : null,
     h('div', { class: 'row' }, onRetry ? h('button', { class: 'primary', onclick: onRetry }, retryLabel) : null,
