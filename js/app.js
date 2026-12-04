@@ -9,7 +9,7 @@ import * as store from './store.js';
 import { isDevEui, isEuiFilter, EUI_MASK } from './sticker.js';
 // Release shown on the Home page, so a technician can say which version they have. Raise it with every release
 // (it matches the zip name, SondeSetup-InSitu-v<VERSION>.zip).
-export const VERSION = '23';
+export const VERSION = '24';
 export const RELEASED = '2026-12-04';
 export const BUILD = 12;          // bump in session.js, workflow.js, app.js, planner.js and main.js together
 
@@ -41,7 +41,22 @@ export const logInfo = text => pushLog({ type: 'info', text, at: new Date() });
 // After a wrong password the Bluetooth link is kept open (app.held), so the person can retype it without
 // pressing the node button again. The next connect() to the same node reuses it.
 const heldFits = (held, devEui) => held && held.live && (!devEui || held.transport.label.toUpperCase().includes(devEui));
-export async function dropHeld() { const h = app.held; app.held = null; if (h) { h.session.stopKeepAlive(); try { await h.transport.disconnect(); } catch {} } }
+export async function dropHeld() {
+  const held = app.held; app.held = null; if (!held) return;
+  held.session.stopKeepAlive(); try { await held.transport.disconnect(); } catch {}
+  logInfo('Disconnected'); app.emit('state');
+}
+// After a wrong password: the main button retries on the open link; this one closes it and starts a fresh connection.
+export const heldLive = () => !!app.held?.live;
+export function startOverButton(onStart) {
+  const b = h('button', { class: 'big' + (heldLive() ? '' : ' hidden'), onclick: async () => { await dropHeld(); onStart(); } }, 'Disconnect and connect again');
+  return b;
+}
+// Keep the Connect / Start over buttons in step with whether a link is being held open.
+export function syncHeldButtons(go, again) {
+  go.textContent = heldLive() ? 'Try the password again' : 'Connect';
+  again.classList.toggle('hidden', !heldLive());
+}
 export async function connect({ devEui, pin, via = 'ble', signal, progress = () => {} }) {
   if (app.conn) await disconnect();
   devEui = devEui ? devEui.trim().toUpperCase() : '';
@@ -155,10 +170,12 @@ export function connectPanel({ title = 'Connect to the node', devEui = '', pin: 
     if (!pin.value) { out.replaceChildren(h('div', { class: 'note bad' }, 'Enter the node password.')); return; }
     out.replaceChildren();
     const conn = await runBusy('Connecting', b => connect({ devEui: e, pin: pin.value, via: via.value, signal: b.signal, progress: t => b.update(t) }), { target: out, estimate: '10-20 s' });
+    syncHeldButtons(go, again);
     if (!conn) return;
     if (conn.devEui) store.setPin(conn.devEui, remember.checked ? pin.value : '');
     onConnected?.(conn);
-  } }, app.held ? 'Try the password again' : 'Connect');
+  } }, heldLive() ? 'Try the password again' : 'Connect');
+  const again = startOverButton(() => { syncHeldButtons(go, again); go.click(); });
   const practiceHint = app.practice ? h('div', { class: 'note warn' }, 'Practice mode: no hardware needed. Password is ', h('code', {}, PRACTICE_PIN), '.') : null;
   if (app.practice && !pin.value) pin.value = PRACTICE_PIN;
   return h('div', { class: 'card' }, h('h3', {}, title), practiceHint,
@@ -169,15 +186,16 @@ export function connectPanel({ title = 'Connect to the node', devEui = '', pin: 
     allowSerial ? h('label', { class: 'field', style: { maxWidth: '320px' } }, h('span', {}, 'Connect using'), via) : null,
     h('label', { class: 'check' }, remember, h('span', {}, 'Remember the password in this browser ', h('span', { class: 'muted small' }, '(stored unencrypted on this computer only)'))),
     h('p', { class: 'muted small' }, 'First press the node button briefly (1-3 s, blue blink): Bluetooth then stays on for 60 seconds. Do not pair it in your device\u2019s Bluetooth settings.'),
-    go, out);
+    h('div', { class: 'row' }, go, again), out);
 }
 
 // ---------- top bar + banners ----------
 function renderChrome() {
   const pill = $('#connPill'), txt = $('#connText');
-  pill.className = 'pill' + (app.conn ? (app.conn.kind === 'sim' ? ' practice' : ' on') : app.practice ? ' practice' : '');
-  txt.textContent = app.conn ? 'Connected: ' + app.conn.label : app.practice ? 'Practice mode' : 'Not connected';
-  $('#btnDisconnect').classList.toggle('hidden', !app.conn);
+  const held = !app.conn && heldLive();
+  pill.className = 'pill' + (app.conn ? (app.conn.kind === 'sim' ? ' practice' : ' on') : held ? ' practice' : app.practice ? ' practice' : '');
+  txt.textContent = app.conn ? 'Connected: ' + app.conn.label : held ? 'Password not accepted: ' + app.held.transport.label : app.practice ? 'Practice mode' : 'Not connected';
+  $('#btnDisconnect').classList.toggle('hidden', !app.conn && !held);
   const bn = clear($('#banners'));
   const wf = app.conn?.wf;
   if (wf && wf.powerRestore !== null && wf.powerRestore !== undefined) {

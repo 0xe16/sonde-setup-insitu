@@ -180,7 +180,7 @@ test('first message lost after connecting: password is re-sent, not reported as 
   const sent = []; s.on(e => { if (e.type === 'tx') sent.push(e.text); });
   const r = await s.login('123456');
   assert.equal(r.ok, true);
-  assert.deepEqual(sent.slice(0, 2), ['(password sent)', '(password sent)']);   // no AT probe while still locked
+  assert.deepEqual(sent.slice(0, 2), ['password "123456"', 'password "123456"']);   // no AT probe while still locked
 });
 
 test('wrong password is still reported as wrong (not retried into a false success)', async () => {

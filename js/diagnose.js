@@ -22,7 +22,7 @@ export const RULES = {
   NO_CHAR: { title: 'This does not look like a Dragino node',
     plain: 'The device has no serial channel the app recognises.', checks: ['Pick the device whose name matches the node ID on the sticker.'] },
   WRONG_PIN: { title: 'Password not accepted',
-    plain: 'The node rejected the password. The Bluetooth connection is still open: retype the password and press Connect again.', checks: ['Check the password on the sticker or box (it is usually 6 characters, case-sensitive).', 'Re-type it without spaces.', 'If the node was re-flashed, the password may have changed: ask whoever set it up.'] },
+    plain: 'The node rejected the password. The Bluetooth connection is still open: retype the password and press "Try the password again".', checks: ['Check the password on the sticker or box (it is usually 6 characters, case-sensitive). Tick "Show password" to see what you typed; the console shows exactly what was sent.', 'If it is still refused, press "Disconnect and connect again", press the node button briefly (1-3 s) and connect fresh.', 'You can also open the Console (top right) and type the password there.', 'If the node was re-flashed, the password may have changed: ask whoever set it up.'] },
   LOGIN_DROPPED: { title: 'The node hung up after the password',
     plain: 'The Bluetooth connection opened, but the node closed it as soon as it received the password. This usually means the password is wrong.',
     checks: [PW_CHECK, 'Press the node button briefly (1-3 s) and try again.', 'If the password is definitely right, the 60-second Bluetooth window may have run out: connect straight after pressing the button.'] },

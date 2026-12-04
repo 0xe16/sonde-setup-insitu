@@ -204,8 +204,25 @@ test('fake Bluetooth: a wrong password keeps the connection; retyping it logs in
   await pw.fill('000000'); await click(page, 'Connect');
   await page.getByText('Password not accepted').first().waitFor({ timeout: 60000 });
   await page.getByText('still open').first().waitFor({ timeout: 5000 });
-  await pw.fill('246810'); await click(page, 'Connect');
+  await pw.fill('246810'); await page.getByRole('button', { name: 'Try the password again' }).click();
   await page.getByPlaceholder(/Type an AT command/).waitFor({ timeout: 60000 });
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('fake Bluetooth: after a wrong password the console can type, and "Disconnect and connect again" starts fresh', { timeout: 180000 }, async () => {
+  const page = await newPage({ practice: false, fakeBle: true });
+  await go(page, 'console');
+  const pw = page.locator('input[type=password]').first();
+  await pw.fill('000000'); await click(page, 'Connect');
+  await page.getByText('Password not accepted').first().waitFor({ timeout: 60000 });
+  assert.match(await page.locator('#connText').innerText(), /Password not accepted/);
+  assert.equal(await page.locator('.drawer .cmdline input').isEnabled(), true);
+  assert.match(await page.locator('.drawer .term').textContent(), /password "000000"/);
+  await pw.fill('246810');
+  await page.getByRole('button', { name: 'Disconnect and connect again' }).click();
+  await page.getByPlaceholder(/Type an AT command/).waitFor({ timeout: 60000 });
+  assert.match(await page.locator('.drawer .term').textContent(), /Disconnected/);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });

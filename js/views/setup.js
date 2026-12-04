@@ -1,7 +1,7 @@
 // Onboarding wizard. The same wizard runs in "manage" mode for systems that are already wired and paired:
 // it then starts at "Check the node" and skips the hands-on steps before it.
 import { h, clear, problem, download, fmt, toast, confirmBox } from '../ui.js';
-import { app, route, connect, disconnect, runBusy, connectPanel, PRACTICE_EUI, PRACTICE_PIN, rerender } from '../app.js';
+import { app, route, connect, disconnect, runBusy, connectPanel, PRACTICE_EUI, PRACTICE_PIN, rerender, startOverButton, syncHeldButtons, heldLive } from '../app.js';
 import { wiringDiagram, connectionTable } from '../wiring.js';
 import { parseSticker, isDevEui, isEuiFilter, EUI_MASK, decodeQr, readText } from '../sticker.js';
 import { buildLayout, chooseDataRate, sampleSeconds, plan as makePlan, inferConfigured, versionAtLeast, DEFAULTS, checkInterval, intervalText, INTERVAL_MIN, INTERVAL_MAX, OFFLINE_DEFAULT } from '../planner.js';
@@ -277,11 +277,13 @@ function renderConnect() {
     connOut.replaceChildren();
     const c = await runBusy('Connecting to the node', b => connect({ devEui: W.ident.devEui, pin: W.ident.pin, signal: b.signal, progress: t => b.update(t) }),
       { target: connOut, estimate: '10-20 s', onRetry: () => btn.click() });
+    syncHeldButtons(btn, again); updNext();
     if (!c) return;
     store.setPin(c.devEui || W.ident.devEui, W.ident.remember ? W.ident.pin : '');
     if (c.devEui && W.ident.devEui && !c.devEui.includes(W.ident.devEui.toUpperCase()) && !app.practice) toast('Note: the node reports node ID ' + c.devEui, 5000);
     if (c.devEui) W.ident.devEui = c.devEui; go(W.i + 1);
-  } }, app.held ? 'Try the password again' : 'Connect');
+  } }, heldLive() ? 'Try the password again' : 'Connect');
+  const again = startOverButton(() => { syncHeldButtons(btn, again); btn.click(); });
 
   const scanBtn = h('button', { onclick: async () => {
     stopCamera(); out.replaceChildren();
@@ -358,7 +360,7 @@ function renderConnect() {
         h('li', {}, 'If more than a minute has passed since you switched the node on, press its button briefly (1-3 s, blue blink) to turn Bluetooth back on.'),
         h('li', {}, 'Press ', h('strong', {}, 'Connect'), ' below. A list of nearby nodes appears. ', W.ident.devEui && !app.practice ? ['Pick the one whose name contains ', h('code', {}, W.ident.devEui)] : 'Pick your node (the name on its sticker)', ' and press ', h('strong', {}, 'Pair'), '.'),
         h('li', {}, 'The app logs in with the password automatically.')),
-      dontPair(), btn, canConnect() ? null : h('p', { class: 'muted small' }, 'Fill in the node ID (or part of it) and the password first.'), connOut));
+      dontPair(), h('div', { class: 'row' }, btn, again), canConnect() ? null : h('p', { class: 'muted small' }, 'Fill in the node ID (or part of it) and the password first.'), connOut));
 }
 
 // ------------------------------------------------------------------ actions

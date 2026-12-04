@@ -57,7 +57,8 @@ export class Session {
 
   // Writes are queued; a failed write does not block the ones after it.
   writeRaw(str, { secret = false } = {}) {
-    this._emit('tx', secret ? '(password sent)' : str.replace(/[\r\n]+$/, ''));
+    // The password is shown in quotes so stray spaces are visible (labs keep the log as a record: not hidden).
+    this._emit('tx', secret ? 'password "' + str.replace(/[\r\n]+$/, '') + '"' : str.replace(/[\r\n]+$/, ''));
     this.lastTraffic = Date.now();
     const p = this.chain.catch(() => {}).then(() => this.t.write(str));
     this.chain = p;

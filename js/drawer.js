@@ -33,14 +33,18 @@ function line(e) {
 }
 
 function updateLock() {
-  const why = !app.conn ? 'Not connected. Connect to a node to type commands.' : app.busy > 0 ? 'The app is running a step. Typing is paused until it finishes.' : '';
+  const held = !app.conn && app.held?.live;
+  const why = !app.conn && !held ? 'Not connected. Connect to a node to type commands.' : app.busy > 0 ? 'The app is running a step. Typing is paused until it finishes.' : '';
   input.disabled = sendBtn.disabled = !!why;
-  lockMsg.textContent = why; lockMsg.classList.toggle('hidden', !why);
+  input.placeholder = held ? 'Password or AT command' : 'AT command';
+  lockMsg.textContent = why || (held ? 'Still connected, but the password was not accepted. You can type the password here and press Send. Once the node answers OK, press Connect on the page to carry on.' : '');
+  lockMsg.classList.toggle('hidden', !lockMsg.textContent);
 }
 
 function send() {
-  const c = input.value.trim(); if (!c || !app.conn || app.busy > 0) return;
-  app.conn.session.send(c); input.value = '';
+  const link = app.conn || (app.held?.live ? app.held : null);
+  const c = input.value.trim(); if (!c || !link || app.busy > 0) return;
+  link.session.send(c); input.value = '';
 }
 
 export function toggle(open = !drawer.classList.contains('open')) {
