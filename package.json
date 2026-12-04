@@ -1,0 +1,13 @@
+{
+  "name": "sonde-setup-insitu",
+  "private": true,
+  "type": "module",
+  "description": "Web app to set up a Dragino RS485-LB node with an In-Situ instrument",
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "node --test tests/*.test.js",
+    "test:ui": "node --test --test-concurrency=1 tests/ui/*.test.js",
+    "test:ui:built": "node tools/build.js --kit && node tests/ui/run-built.js",
+    "start": "node serve.js"
+  }
+}

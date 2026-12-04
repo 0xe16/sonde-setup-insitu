@@ -1,0 +1,600 @@
+<?xml version='1.0' encoding='utf-8'?>
+<insitu-modbus-registry schema-version="1.0" generated="2026-11-06" scope="In-Situ Inc. instruments readable over RS485 Modbus RTU">
+  <description>Register database for In-Situ instruments over RS485 Modbus. Every value is traced to an archived PDF (see &lt;documents&gt;). confidence="documented" = printed in the cited doc; "corrected" = the doc has a typo and the value was fixed from the documented formula/stride (see &lt;known-issues&gt;); "inferred" = not printed for this model, derived from a sibling model - verify on hardware before relying on it.</description>
+  <conventions>
+    <register-numbering base="1" pdu-address="number-1" register-type="holding">All register numbers in this file are 1-based Modbus register NUMBERS as printed by In-Situ. The PDU address sent on the wire is number - 1. Some PLCs prefix holding registers with 4 (5451 -&gt; 45451). All registers are holding registers.</register-numbering>
+    <function-codes>
+      <function code="3" hex="0x03" name="Read Holding Registers" use="all reads" />
+      <function code="6" hex="0x06" name="Write Single Holding Register" use="unit change, address change" />
+      <function code="16" hex="0x10" name="Write Multiple Holding Registers" use="sentinel value, time, multi-register writes" />
+      <function code="17" hex="0x11" name="Report Slave ID" use="optional identification" />
+      <function code="22" hex="0x16" name="Mask Write Register" use="bit-field config" />
+    </function-codes>
+    <data-types>
+      <type name="float" registers="2" byte-order="ABCD">IEEE-754 single precision, 2 registers, big-endian bytes, high word first (ABCD).</type>
+      <type name="ushort" registers="1">16-bit unsigned, MSB first.</type>
+      <type name="ulong" registers="2">32-bit unsigned, high word first.</type>
+      <type name="double" registers="4">64-bit IEEE double, 4 registers, big-endian.</type>
+      <type name="time" registers="3">3 registers: bytes 0-3 = seconds since 1970-01-01 UTC (MSB first), bytes 4-5 = binary fraction of a second.</type>
+      <type name="string">ASCII, 2 chars per register.</type>
+    </data-types>
+    <serial-defaults mode="RTU" baud="19200" data-bits="8" parity="even" stop-bits="1" device-address="1">Factory default for every In-Situ Modbus instrument in this file. Changeable via VuSitu/Win-Situ or register 9201.</serial-defaults>
+    <serial-config-register register="9201">Bit field written to register 9201.<bits bits="0">Transmission mode: 0=RTU (default), 1=ASCII</bits>
+      <bits bits="1-3">Baud id: 0=9600, 1=19200 (default), 2=38400, 3=57600</bits>
+      <bits bits="4">Data bits: 0=7, 1=8 (default); 7 bits invalid in RTU</bits>
+      <bits bits="5-6">Parity: 0=even (default), 1=odd, 2=none</bits>
+      <bits bits="7">Stop bits: 0=1 (default), 1=2</bits>
+    </serial-config-register>
+    <session wake-byte="0x0D" wake-delay-ms="1000" eos-timeout-register="9203" eos-timeout-default-ms="5000" eom-timeout-register="9202">Instruments sleep between sessions. Send a wake-up (a single 0x0D byte or any Modbus request, whose reply may be lost), wait &gt;= 1000 ms, then poll. The session closes after the EOS timeout (register 9203, default 5000 ms, 5000-60000) of silence; if your poll interval is longer, wake again before every poll.</session>
+    <data-quality-ids>Returned in each parameter block. Non-zero 3/4/7 means the value is the sentinel, not a measurement.<quality id="0" code="OK" valid="true">Normal data quality</quality>
+      <quality id="1" code="UC" valid="true">User calibration expired (value valid)</quality>
+      <quality id="2" code="FC" valid="true">Factory calibration expired (value valid)</quality>
+      <quality id="3" code="ERR" valid="false">Unknown error - sentinel value supplied</quality>
+      <quality id="4" code="WU" valid="false">Sensor warm-up - sentinel value supplied</quality>
+      <quality id="5" code="DIS" valid="true">Sensor warning / RDO cap expired - value measured but below normal quality</quality>
+      <quality id="6" code="CAL" valid="false">Sensor calibrating - calibration value supplied</quality>
+      <quality id="7" code="OL" valid="false">Sensor missing / comm failed - sentinel value supplied</quality>
+    </data-quality-ids>
+  </conventions>
+  <common-registers note="Probe common registers shared by all In-Situ Modbus instruments (In-Situ System Interface Specification)." source="rdo-modbus at400-modbus at600-ifspec">
+    <register number="9000" address="8999" count="1" type="ushort" access="R">Register map template version</register>
+    <register number="9001" address="9000" count="1" type="ushort" access="R/W">Device ID (see &lt;devices&gt;/@device-id)</register>
+    <register number="9002" address="9001" count="2" type="ulong" access="R/W">Serial number</register>
+    <register number="9004" address="9003" count="3" type="time" access="R/W">Manufacture date</register>
+    <register number="9007" address="9006" count="1" type="ushort" access="R">Firmware version x100 (171 = 1.71)</register>
+    <register number="9008" address="9007" count="1" type="ushort" access="R">Boot code version x100</register>
+    <register number="9009" address="9008" count="1" type="ushort" access="R">Hardware version</register>
+    <register number="9010" address="9009" count="1" type="ushort" access="R">Max data logs</register>
+    <register number="9013" address="9012" count="2" type="ulong" access="R">Total battery ticks (uAh)</register>
+    <register number="9015" address="9014" count="3" type="time" access="R/W">Last battery change</register>
+    <register number="9019" address="9018" count="32" type="string" access="R/W">Device name</register>
+    <register number="9051" address="9050" count="32" type="string" access="R/W">Site name</register>
+    <register number="9083" address="9082" count="4" type="double" access="R/W">Latitude (deg)</register>
+    <register number="9087" address="9086" count="4" type="double" access="R/W">Longitude (deg)</register>
+    <register number="9091" address="9090" count="4" type="double" access="R/W">Altitude (m)</register>
+    <register number="9097" address="9096" count="3" type="time" access="R/W">Current time (UTC)</register>
+    <register number="9100" address="9099" count="2" type="bits32" access="R">Device status</register>
+    <register number="9102" address="9101" count="2" type="ulong" access="R/W">Used battery ticks (uAh)</register>
+    <register number="9104" address="9103" count="2" type="ulong" access="R">Used data log memory (bytes)</register>
+    <register number="9200" address="9199" count="1" type="ushort" access="R/W">Device address 1-247 (default 1)</register>
+    <register number="9201" address="9200" count="1" type="ushort" access="R/W">Serial communication configuration (see conventions)</register>
+    <register number="9202" address="9201" count="1" type="ushort" access="R/W">EOM timeout ms (1000-15000, default 1000)</register>
+    <register number="9203" address="9202" count="1" type="ushort" access="R/W">EOS (end of session) timeout ms (5000-60000, default 5000)</register>
+    <register number="9204" address="9203" count="1" type="ushort" access="R">Max allowed baud rate id</register>
+    <register number="9205" address="9204" count="1" type="ushort" access="R">Max message/response size (bytes)</register>
+    <register number="9206" address="9205" count="2" type="ulong" access="R/W">Good message counter</register>
+    <register number="9208" address="9207" count="1" type="ushort" access="R/W">Bad message counter</register>
+    <register number="9209" address="9208" count="1" type="ushort" access="R/W">Exception response counter</register>
+    <register number="9297" address="9296" count="1" type="ushort" access="R">Max probe connections (controllers only)</register>
+    <register number="9300" address="9299" count="1" type="ushort" access="R">Max sensor connections</register>
+    <register number="9301" address="9300" count="2" type="bits32" access="R">Sensor connection status (bit n = port n+1 populated)</register>
+    <register number="9303" address="9302" count="1" type="ushort" access="R">Connection 1 sensor ID</register>
+    <register number="9304" address="9303" count="1" type="bits16" access="R">Connection 1 sensor status</register>
+    <register number="9305" address="9304" count="1" type="ushort" access="R/W">Connection 1 sensor command</register>
+    <register number="9306" address="9305" count="1" type="ushort" access="R">Connection 1 sensor data register map version</register>
+    <register number="9307" address="9306" count="1" type="ushort" access="R">Connection 1 sensor data register offset (base of that sensor's block; connections 2..32 repeat every 5 registers from 9308)</register>
+    <register number="9463" address="9462" count="1" type="ushort" access="R/W">Sensor data cache timeout ms</register>
+    <register number="6984" address="6983" count="14" type="bits" access="R">PLC parameter discovery bitmap (Aqua TROLL 500/600/700/800 only) - reading it triggers a sensor re-scan</register>
+  </common-registers>
+  <block-layouts>
+    <layout id="plc7" registers="7" note="Modbus PLC Interface block. Documented in every current manual.">
+      <field name="value" offset="0" count="2" type="float" access="R" />
+      <field name="data_quality_id" offset="2" count="1" type="ushort" access="R" />
+      <field name="units_id" offset="3" count="1" type="ushort" access="R/W" />
+      <field name="parameter_id" offset="4" count="1" type="ushort" access="R" />
+      <field name="sentinel" offset="5" count="2" type="float" access="R/W" />
+    </layout>
+    <layout id="native8" registers="8" note="Native In-Situ sensor parameter block (System Interface Spec). Documented in the RDO PRO-X/Titan guide (2015), the Aqua TROLL 400 guide and the Aqua TROLL 600 interface spec.">
+      <field name="value" offset="0" count="2" type="float" access="R" />
+      <field name="parameter_id" offset="2" count="1" type="ushort" access="R" />
+      <field name="units_id" offset="3" count="1" type="ushort" access="R/W" />
+      <field name="data_quality_id" offset="4" count="1" type="ushort" access="R" />
+      <field name="sentinel" offset="5" count="2" type="float" access="R/W" />
+      <field name="available_units_mask" offset="7" count="1" type="bits16" access="R" />
+    </layout>
+    <detection-rule>For instruments whose docs conflict (layout="native8|plc7"): read 8 registers at the block start. If register +2 equals the expected parameter ID and +4 is a valid quality id (0-7), use native8; if +4 equals the expected parameter ID, use plc7. If both match (possible when the parameter ID is 1 or 2), decide on a block with a larger ID on the same device (e.g. DO = 20) and cache the result per device. Offsets 0 (value) and 3 (units) are identical in both layouts, so value and units can always be read safely.</detection-rule>
+  </block-layouts>
+  <protocols>
+    <protocol id="plc-interface" layout="plc7" families="Aqua TROLL 500, 600, 700, 800">
+      <address-formula base="5451" stride="7">Starting register = (ParameterID - 1) x 7 + 5451</address-formula>
+      <discovery register="6984" count="14">Read 14 registers from 6984 first in every measurement sequence. Bit b of register 6984+r = parameter ID (16*r + b + 1) available. Triggers a sensor-port rescan.</discovery>
+      <limitations>One sensor of each model per sonde. If two sensors provide the same parameter, the first port wins. Only measurement registers - calibration/config needs the native interface.</limitations>
+      <read-sequence>1) wake (0x0D or any request), wait 1 s; 2) FC03 6984 x14 (discard or use as availability mask); 3) FC03 at each starting register, count 7 (or 3 for value + quality); 4) decode float ABCD; treat quality 3/4/7 as no data.</read-sequence>
+    </protocol>
+    <protocol id="native-fixed" layout="native8|plc7" families="Level TROLL, BaroTROLL, Rugged TROLL, Aqua TROLL 100/200, RDO PRO/PRO-X/Titan">
+      <address-formula base="38" stride="8">Single-sensor instruments. Parameter N of the sensor starts at 38 + 8 x (N - 1): 38, 46, 54, 62, 70, 78, 86, 94, 102 ...</address-formula>
+      <read-sequence>1) wake (0x0D), wait 1 s; 2) optional FC03 9001 x1 to identify the model; 3) FC03 at each listed starting register, count 8; 4) detect layout once per device (see block-layouts/detection-rule).</read-sequence>
+    </protocol>
+    <protocol id="native-sensor-map" layout="native8" families="Aqua TROLL 400 (and the full Aqua TROLL 500/600/700/800 interface)">
+      <address-formula stride="8">Multi-sensor probes. Each port has a sensor data base B (fixed per sensor type on the Aqua TROLL 400, or read from the sensor map register 9307 + 5 x (port-1)). Sensor header occupies B..B+36; parameter N starts at B + 37 + 8 x (N - 1).</address-formula>
+      <read-sequence>1) wake; 2) FC03 9303.. (5 regs per connection) to find which sensor IDs are on which port and their data offsets; 3) read parameter blocks; native8 layout.</read-sequence>
+    </protocol>
+  </protocols>
+  <parameters>
+    <parameter id="1" key="temperature" name="Temperature" default-unit="1" plc-register="5451" plc-address="5450" />
+    <parameter id="2" key="pressure" name="Pressure" default-unit="17" plc-register="5458" plc-address="5457" />
+    <parameter id="3" key="depth" name="Depth" default-unit="38" plc-register="5465" plc-address="5464" />
+    <parameter id="4" key="level_depth_to_water" name="Level, Depth to Water" default-unit="38" plc-register="5472" plc-address="5471" />
+    <parameter id="5" key="level_surface_elevation" name="Level, Surface Elevation" default-unit="38" plc-register="5479" plc-address="5478" />
+    <parameter id="9" key="conductivity_actual" name="Actual Conductivity" default-unit="65" plc-register="5507" plc-address="5506" />
+    <parameter id="10" key="conductivity_specific" name="Specific Conductivity" default-unit="65" plc-register="5514" plc-address="5513" />
+    <parameter id="11" key="resistivity" name="Resistivity" default-unit="81" plc-register="5521" plc-address="5520" />
+    <parameter id="12" key="salinity" name="Salinity" default-unit="97" plc-register="5528" plc-address="5527" />
+    <parameter id="13" key="tds" name="Total Dissolved Solids" default-unit="114" plc-register="5535" plc-address="5534" />
+    <parameter id="14" key="water_density" name="Density of Water" default-unit="129" plc-register="5542" plc-address="5541" />
+    <parameter id="16" key="barometric_pressure" name="Barometric Pressure" default-unit="22" plc-register="5556" plc-address="5555" />
+    <parameter id="17" key="ph" name="pH" default-unit="145" plc-register="5563" plc-address="5562" />
+    <parameter id="18" key="ph_mv" name="pH mV" default-unit="162" plc-register="5570" plc-address="5569" />
+    <parameter id="19" key="orp" name="ORP" default-unit="162" plc-register="5577" plc-address="5576" />
+    <parameter id="20" key="do_concentration" name="Dissolved Oxygen Concentration" default-unit="117" plc-register="5584" plc-address="5583" />
+    <parameter id="21" key="do_saturation" name="Dissolved Oxygen % Saturation" default-unit="177" plc-register="5591" plc-address="5590" />
+    <parameter id="24" key="chloride" name="Chloride (Cl-) Concentration" default-unit="117" plc-register="5612" plc-address="5611" />
+    <parameter id="25" key="turbidity" name="Turbidity" default-unit="194" plc-register="5619" plc-address="5618" />
+    <parameter id="30" key="oxygen_partial_pressure" name="Oxygen Partial Pressure" default-unit="26" plc-register="5654" plc-address="5653" />
+    <parameter id="31" key="tss" name="Total Suspended Solids" default-unit="117" plc-register="5661" plc-address="5660" />
+    <parameter id="32" key="external_voltage" name="External Voltage" default-unit="163" plc-register="5668" plc-address="5667" />
+    <parameter id="33" key="battery_capacity" name="Battery Capacity (remaining)" default-unit="241" plc-register="5675" plc-address="5674" />
+    <parameter id="34" key="rhodamine_concentration" name="Rhodamine WT Concentration" default-unit="118" plc-register="5682" plc-address="5681" />
+    <parameter id="35" key="rhodamine_rfu" name="Rhodamine WT Fluorescence Intensity" default-unit="257" plc-register="5689" plc-address="5688" />
+    <parameter id="36" key="chloride_mv" name="Chloride (Cl-) mV" default-unit="162" plc-register="5696" plc-address="5695" />
+    <parameter id="37" key="nitrate_n" name="Nitrate as Nitrogen (NO3-N) Concentration" default-unit="117" plc-register="5703" plc-address="5702" />
+    <parameter id="38" key="nitrate_mv" name="Nitrate (NO3-) mV" default-unit="162" plc-register="5710" plc-address="5709" />
+    <parameter id="39" key="ammonium_n" name="Ammonium as Nitrogen (NH4+-N) Concentration" default-unit="117" plc-register="5717" plc-address="5716" />
+    <parameter id="40" key="ammonium_mv" name="Ammonium (NH4+) mV" default-unit="162" plc-register="5724" plc-address="5723" />
+    <parameter id="41" key="ammonia_n" name="Ammonia as Nitrogen (NH3-N) Concentration" default-unit="117" plc-register="5731" plc-address="5730" />
+    <parameter id="42" key="total_ammonia_n" name="Total Ammonia as Nitrogen (NH3-N) Concentration" default-unit="117" plc-register="5738" plc-address="5737" />
+    <parameter id="48" key="eh" name="Eh" default-unit="162" plc-register="5780" plc-address="5779" />
+    <parameter id="49" key="velocity" name="Velocity" default-unit="" plc-register="5787" plc-address="5786" />
+    <parameter id="50" key="chla_concentration" name="Chlorophyll-a Concentration" default-unit="118" plc-register="5794" plc-address="5793" />
+    <parameter id="51" key="chla_rfu" name="Chlorophyll-a Fluorescence Intensity" default-unit="257" plc-register="5801" plc-address="5800" />
+    <parameter id="54" key="bga_pc_concentration" name="Blue-Green Algae Phycocyanin Concentration" default-unit="118" plc-register="5822" plc-address="5821" />
+    <parameter id="55" key="bga_pc_rfu" name="Blue-Green Algae Phycocyanin Fluorescence Intensity" default-unit="257" plc-register="5829" plc-address="5828" />
+    <parameter id="58" key="bga_pe_concentration" name="Blue-Green Algae Phycoerythrin Concentration" default-unit="118" plc-register="5850" plc-address="5849" />
+    <parameter id="59" key="bga_pe_rfu" name="Blue-Green Algae Phycoerythrin Fluorescence Intensity" default-unit="257" plc-register="5857" plc-address="5856" />
+    <parameter id="67" key="fluorescein_concentration" name="Fluorescein WT Concentration" default-unit="118" plc-register="5913" plc-address="5912" />
+    <parameter id="68" key="fluorescein_rfu" name="Fluorescein WT Fluorescence Intensity" default-unit="257" plc-register="5920" plc-address="5919" />
+    <parameter id="69" key="fdom_concentration" name="fDOM Concentration" default-unit="118" plc-register="5927" plc-address="5926" />
+    <parameter id="70" key="fdom_rfu" name="fDOM Fluorescence Intensity" default-unit="257" plc-register="5934" plc-address="5933" />
+    <parameter id="80" key="crude_oil_concentration" name="Crude Oil Concentration" default-unit="118" plc-register="6004" plc-address="6003" />
+    <parameter id="81" key="crude_oil_rfu" name="Crude Oil Fluorescence Intensity" default-unit="257" plc-register="6011" plc-address="6010" />
+    <parameter id="87" key="cdom_concentration" name="CDOM Concentration" default-unit="118" plc-register="6053" plc-address="6052" />
+  </parameters>
+  <units>
+    <unit id="1" symbol="C" category="Temperature">Celsius</unit>
+    <unit id="2" symbol="F" category="Temperature">Fahrenheit</unit>
+    <unit id="3" symbol="K" category="Temperature">Kelvin</unit>
+    <unit id="17" symbol="PSI" category="Pressure">Pounds per square inch</unit>
+    <unit id="18" symbol="Pa" category="Pressure">Pascals</unit>
+    <unit id="19" symbol="kPa" category="Pressure">Kilopascals</unit>
+    <unit id="20" symbol="bar" category="Pressure">Bars</unit>
+    <unit id="21" symbol="mbar" category="Pressure">Millibars</unit>
+    <unit id="22" symbol="mmHg" category="Pressure">Millimeters of mercury (0 C)</unit>
+    <unit id="23" symbol="inHg" category="Pressure">Inches of mercury (0 C)</unit>
+    <unit id="24" symbol="cmH2O" category="Pressure">Centimeters of water (4 C)</unit>
+    <unit id="25" symbol="inH2O" category="Pressure">Inches of water (4 C)</unit>
+    <unit id="26" symbol="Torr" category="Pressure">Torr</unit>
+    <unit id="27" symbol="atm" category="Pressure">Standard atmosphere</unit>
+    <unit id="33" symbol="mm" category="Distance">Millimeters</unit>
+    <unit id="34" symbol="cm" category="Distance">Centimeters</unit>
+    <unit id="35" symbol="m" category="Distance">Meters</unit>
+    <unit id="36" symbol="km" category="Distance">Kilometers</unit>
+    <unit id="37" symbol="in" category="Distance">Inches</unit>
+    <unit id="38" symbol="ft" category="Distance">Feet</unit>
+    <unit id="49" symbol="deg" category="Coordinates">Degrees</unit>
+    <unit id="50" symbol="min" category="Coordinates">Minutes</unit>
+    <unit id="51" symbol="sec" category="Coordinates">Seconds</unit>
+    <unit id="65" symbol="uS/cm" category="Conductivity">Microsiemens per centimeter</unit>
+    <unit id="66" symbol="mS/cm" category="Conductivity">Millisiemens per centimeter</unit>
+    <unit id="81" symbol="ohm-cm" category="Resistivity">Ohm-centimeters</unit>
+    <unit id="97" symbol="PSU" category="Salinity">Practical salinity units</unit>
+    <unit id="98" symbol="ppt" category="Salinity">Parts per thousand salinity</unit>
+    <unit id="113" symbol="ppm" category="Concentration">Parts per million</unit>
+    <unit id="114" symbol="ppt" category="Concentration">Parts per thousand</unit>
+    <unit id="117" symbol="mg/L" category="Concentration">Milligrams per liter</unit>
+    <unit id="118" symbol="ug/L" category="Concentration">Micrograms per liter</unit>
+    <unit id="120" symbol="g/L" category="Concentration">Grams per liter</unit>
+    <unit id="121" symbol="ppb" category="Concentration">Parts per billion</unit>
+    <unit id="129" symbol="g/cm3" category="Density">Grams per cubic centimeter</unit>
+    <unit id="145" symbol="pH" category="pH">pH</unit>
+    <unit id="161" symbol="uV" category="Voltage">Microvolts</unit>
+    <unit id="162" symbol="mV" category="Voltage">Millivolts</unit>
+    <unit id="163" symbol="V" category="Voltage">Volts</unit>
+    <unit id="177" symbol="%sat" category="DO saturation">Percent saturation</unit>
+    <unit id="193" symbol="FNU" category="Turbidity">Formazin nephelometric units</unit>
+    <unit id="194" symbol="NTU" category="Turbidity">Nephelometric turbidity units</unit>
+    <unit id="195" symbol="FTU" category="Turbidity">Formazin turbidity units</unit>
+    <unit id="209" symbol="ft3/s" category="Flow">Cubic feet per second</unit>
+    <unit id="212" symbol="ft3/day" category="Flow">Cubic feet per day</unit>
+    <unit id="213" symbol="gal/s" category="Flow">Gallons per second</unit>
+    <unit id="214" symbol="gal/min" category="Flow">Gallons per minute</unit>
+    <unit id="215" symbol="gal/hr" category="Flow">Gallons per hour</unit>
+    <unit id="216" symbol="MGD" category="Flow">Millions of gallons per day</unit>
+    <unit id="217" symbol="m3/s" category="Flow">Cubic meters per second</unit>
+    <unit id="219" symbol="m3/hr" category="Flow">Cubic meters per hour</unit>
+    <unit id="221" symbol="L/s" category="Flow">Liters per second</unit>
+    <unit id="222" symbol="ML/day" category="Flow">Millions of liters per day</unit>
+    <unit id="223" symbol="mL/min" category="Flow">Milliliters per minute</unit>
+    <unit id="224" symbol="kL/day" category="Flow">Thousands of liters per day</unit>
+    <unit id="225" symbol="ft3" category="Volume">Cubic feet</unit>
+    <unit id="226" symbol="gal" category="Volume">Gallons</unit>
+    <unit id="227" symbol="Mgal" category="Volume">Millions of gallons</unit>
+    <unit id="228" symbol="m3" category="Volume">Cubic meters</unit>
+    <unit id="229" symbol="L" category="Volume">Liters</unit>
+    <unit id="230" symbol="acre-ft" category="Volume">Acre feet</unit>
+    <unit id="231" symbol="mL" category="Volume">Milliliters</unit>
+    <unit id="232" symbol="ML" category="Volume">Millions of liters</unit>
+    <unit id="233" symbol="kL" category="Volume">Thousands of liters</unit>
+    <unit id="234" symbol="acre-in" category="Volume">Acre inches</unit>
+    <unit id="241" symbol="%" category="Percent">Percent</unit>
+    <unit id="257" symbol="RFU" category="Fluorescence">Relative fluorescence units</unit>
+    <unit id="273" symbol="mL/s" category="Low flow">Milliliters per second</unit>
+    <unit id="274" symbol="mL/hr" category="Low flow">Milliliters per hour</unit>
+    <unit id="275" symbol="L/min" category="Low flow">Liters per minute</unit>
+    <unit id="276" symbol="L/hr" category="Low flow">Liters per hour</unit>
+    <unit id="289" symbol="uA" category="Current">Microamps</unit>
+    <unit id="290" symbol="mA" category="Current">Milliamps</unit>
+    <unit id="291" symbol="A" category="Current">Amps</unit>
+    <unit id="305" symbol="ft/s" category="Velocity">Feet per second</unit>
+    <unit id="306" symbol="m/s" category="Velocity">Meters per second</unit>
+  </units>
+  <devices>
+    <device id="aqua-troll-500" name="Aqua TROLL 500" family="Aqua TROLL multiparameter sonde" protocol="plc-interface" layout="plc7" device-id="unknown (read 9001)" min-firmware="1.71" status="in-use" docs="at500-manual at600-ifspec">
+      <note>Your current instrument. Parameter list = Aqua TROLL 500 manual Appendix B. Nitrate mV (ID 38) is not in this manual's table but is in the 600/800 tables; the 6984 discovery bitmap is authoritative for what a given sonde actually exposes.</note>
+      <readings>
+        <reading parameter-id="1" key="temperature" name="Temperature" register="5451" address="5450" count="7" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="2" key="pressure" name="Pressure" register="5458" address="5457" count="7" function="3" type="float" default-unit="17" confidence="documented" />
+        <reading parameter-id="3" key="depth" name="Depth" register="5465" address="5464" count="7" function="3" type="float" default-unit="38" confidence="documented" />
+        <reading parameter-id="4" key="level_depth_to_water" name="Level, Depth to Water" register="5472" address="5471" count="7" function="3" type="float" default-unit="38" confidence="documented" />
+        <reading parameter-id="5" key="level_surface_elevation" name="Level, Surface Elevation" register="5479" address="5478" count="7" function="3" type="float" default-unit="38" confidence="documented" />
+        <reading parameter-id="9" key="conductivity_actual" name="Actual Conductivity" register="5507" address="5506" count="7" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading parameter-id="10" key="conductivity_specific" name="Specific Conductivity" register="5514" address="5513" count="7" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading parameter-id="11" key="resistivity" name="Resistivity" register="5521" address="5520" count="7" function="3" type="float" default-unit="81" confidence="documented" />
+        <reading parameter-id="12" key="salinity" name="Salinity" register="5528" address="5527" count="7" function="3" type="float" default-unit="97" confidence="documented" />
+        <reading parameter-id="13" key="tds" name="Total Dissolved Solids" register="5535" address="5534" count="7" function="3" type="float" default-unit="114" confidence="documented" />
+        <reading parameter-id="14" key="water_density" name="Density of Water" register="5542" address="5541" count="7" function="3" type="float" default-unit="129" confidence="documented" />
+        <reading parameter-id="16" key="barometric_pressure" name="Barometric Pressure" register="5556" address="5555" count="7" function="3" type="float" default-unit="22" confidence="documented" />
+        <reading parameter-id="17" key="ph" name="pH" register="5563" address="5562" count="7" function="3" type="float" default-unit="145" confidence="documented" />
+        <reading parameter-id="18" key="ph_mv" name="pH mV" register="5570" address="5569" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="19" key="orp" name="ORP" register="5577" address="5576" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="20" key="do_concentration" name="Dissolved Oxygen Concentration" register="5584" address="5583" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="21" key="do_saturation" name="Dissolved Oxygen % Saturation" register="5591" address="5590" count="7" function="3" type="float" default-unit="177" confidence="documented" />
+        <reading parameter-id="24" key="chloride" name="Chloride (Cl-) Concentration" register="5612" address="5611" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="25" key="turbidity" name="Turbidity" register="5619" address="5618" count="7" function="3" type="float" default-unit="194" confidence="documented" />
+        <reading parameter-id="30" key="oxygen_partial_pressure" name="Oxygen Partial Pressure" register="5654" address="5653" count="7" function="3" type="float" default-unit="26" confidence="documented" />
+        <reading parameter-id="31" key="tss" name="Total Suspended Solids" register="5661" address="5660" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="32" key="external_voltage" name="External Voltage" register="5668" address="5667" count="7" function="3" type="float" default-unit="163" confidence="documented" />
+        <reading parameter-id="33" key="battery_capacity" name="Battery Capacity (remaining)" register="5675" address="5674" count="7" function="3" type="float" default-unit="241" confidence="documented" />
+        <reading parameter-id="34" key="rhodamine_concentration" name="Rhodamine WT Concentration" register="5682" address="5681" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="35" key="rhodamine_rfu" name="Rhodamine WT Fluorescence Intensity" register="5689" address="5688" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="36" key="chloride_mv" name="Chloride (Cl-) mV" register="5696" address="5695" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="37" key="nitrate_n" name="Nitrate as Nitrogen (NO3-N) Concentration" register="5703" address="5702" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="39" key="ammonium_n" name="Ammonium as Nitrogen (NH4+-N) Concentration" register="5717" address="5716" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="40" key="ammonium_mv" name="Ammonium (NH4+) mV" register="5724" address="5723" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="41" key="ammonia_n" name="Ammonia as Nitrogen (NH3-N) Concentration" register="5731" address="5730" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="42" key="total_ammonia_n" name="Total Ammonia as Nitrogen (NH3-N) Concentration" register="5738" address="5737" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="48" key="eh" name="Eh" register="5780" address="5779" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="49" key="velocity" name="Velocity" register="5787" address="5786" count="7" function="3" type="float" default-unit="" confidence="documented" />
+        <reading parameter-id="50" key="chla_concentration" name="Chlorophyll-a Concentration" register="5794" address="5793" count="7" function="3" type="float" default-unit="118" confidence="corrected" />
+        <reading parameter-id="51" key="chla_rfu" name="Chlorophyll-a Fluorescence Intensity" register="5801" address="5800" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="54" key="bga_pc_concentration" name="Blue-Green Algae Phycocyanin Concentration" register="5822" address="5821" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="55" key="bga_pc_rfu" name="Blue-Green Algae Phycocyanin Fluorescence Intensity" register="5829" address="5828" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="58" key="bga_pe_concentration" name="Blue-Green Algae Phycoerythrin Concentration" register="5850" address="5849" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="59" key="bga_pe_rfu" name="Blue-Green Algae Phycoerythrin Fluorescence Intensity" register="5857" address="5856" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+      </readings>
+    </device>
+    <device id="aqua-troll-600" name="Aqua TROLL 600 (non-vented / vented)" family="Aqua TROLL multiparameter sonde" protocol="plc-interface" layout="plc7" device-id="7 / 26" min-firmware="1.71" status="compatible" docs="at600-manual at600-manual-2016 at600-ifspec">
+      <note>Same PLC map as the 500, plus ID 38. Device ID 7 = non-vented, 26 = vented (interface spec). Has integral baro (ID 16) and optional level (IDs 2-5).</note>
+      <readings>
+        <reading parameter-id="1" key="temperature" name="Temperature" register="5451" address="5450" count="7" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="2" key="pressure" name="Pressure" register="5458" address="5457" count="7" function="3" type="float" default-unit="17" confidence="documented" />
+        <reading parameter-id="3" key="depth" name="Depth" register="5465" address="5464" count="7" function="3" type="float" default-unit="38" confidence="documented" />
+        <reading parameter-id="4" key="level_depth_to_water" name="Level, Depth to Water" register="5472" address="5471" count="7" function="3" type="float" default-unit="38" confidence="documented" />
+        <reading parameter-id="5" key="level_surface_elevation" name="Level, Surface Elevation" register="5479" address="5478" count="7" function="3" type="float" default-unit="38" confidence="documented" />
+        <reading parameter-id="9" key="conductivity_actual" name="Actual Conductivity" register="5507" address="5506" count="7" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading parameter-id="10" key="conductivity_specific" name="Specific Conductivity" register="5514" address="5513" count="7" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading parameter-id="11" key="resistivity" name="Resistivity" register="5521" address="5520" count="7" function="3" type="float" default-unit="81" confidence="documented" />
+        <reading parameter-id="12" key="salinity" name="Salinity" register="5528" address="5527" count="7" function="3" type="float" default-unit="97" confidence="documented" />
+        <reading parameter-id="13" key="tds" name="Total Dissolved Solids" register="5535" address="5534" count="7" function="3" type="float" default-unit="114" confidence="documented" />
+        <reading parameter-id="14" key="water_density" name="Density of Water" register="5542" address="5541" count="7" function="3" type="float" default-unit="129" confidence="documented" />
+        <reading parameter-id="16" key="barometric_pressure" name="Barometric Pressure" register="5556" address="5555" count="7" function="3" type="float" default-unit="22" confidence="documented" />
+        <reading parameter-id="17" key="ph" name="pH" register="5563" address="5562" count="7" function="3" type="float" default-unit="145" confidence="documented" />
+        <reading parameter-id="18" key="ph_mv" name="pH mV" register="5570" address="5569" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="19" key="orp" name="ORP" register="5577" address="5576" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="20" key="do_concentration" name="Dissolved Oxygen Concentration" register="5584" address="5583" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="21" key="do_saturation" name="Dissolved Oxygen % Saturation" register="5591" address="5590" count="7" function="3" type="float" default-unit="177" confidence="documented" />
+        <reading parameter-id="24" key="chloride" name="Chloride (Cl-) Concentration" register="5612" address="5611" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="25" key="turbidity" name="Turbidity" register="5619" address="5618" count="7" function="3" type="float" default-unit="194" confidence="documented" />
+        <reading parameter-id="30" key="oxygen_partial_pressure" name="Oxygen Partial Pressure" register="5654" address="5653" count="7" function="3" type="float" default-unit="26" confidence="documented" />
+        <reading parameter-id="31" key="tss" name="Total Suspended Solids" register="5661" address="5660" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="32" key="external_voltage" name="External Voltage" register="5668" address="5667" count="7" function="3" type="float" default-unit="163" confidence="documented" />
+        <reading parameter-id="33" key="battery_capacity" name="Battery Capacity (remaining)" register="5675" address="5674" count="7" function="3" type="float" default-unit="241" confidence="documented" />
+        <reading parameter-id="34" key="rhodamine_concentration" name="Rhodamine WT Concentration" register="5682" address="5681" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="35" key="rhodamine_rfu" name="Rhodamine WT Fluorescence Intensity" register="5689" address="5688" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="36" key="chloride_mv" name="Chloride (Cl-) mV" register="5696" address="5695" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="37" key="nitrate_n" name="Nitrate as Nitrogen (NO3-N) Concentration" register="5703" address="5702" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="38" key="nitrate_mv" name="Nitrate (NO3-) mV" register="5710" address="5709" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="39" key="ammonium_n" name="Ammonium as Nitrogen (NH4+-N) Concentration" register="5717" address="5716" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="40" key="ammonium_mv" name="Ammonium (NH4+) mV" register="5724" address="5723" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="41" key="ammonia_n" name="Ammonia as Nitrogen (NH3-N) Concentration" register="5731" address="5730" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="42" key="total_ammonia_n" name="Total Ammonia as Nitrogen (NH3-N) Concentration" register="5738" address="5737" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="48" key="eh" name="Eh" register="5780" address="5779" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="49" key="velocity" name="Velocity" register="5787" address="5786" count="7" function="3" type="float" default-unit="" confidence="documented" />
+        <reading parameter-id="50" key="chla_concentration" name="Chlorophyll-a Concentration" register="5794" address="5793" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="51" key="chla_rfu" name="Chlorophyll-a Fluorescence Intensity" register="5801" address="5800" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="54" key="bga_pc_concentration" name="Blue-Green Algae Phycocyanin Concentration" register="5822" address="5821" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="55" key="bga_pc_rfu" name="Blue-Green Algae Phycocyanin Fluorescence Intensity" register="5829" address="5828" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="58" key="bga_pe_concentration" name="Blue-Green Algae Phycoerythrin Concentration" register="5850" address="5849" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="59" key="bga_pe_rfu" name="Blue-Green Algae Phycoerythrin Fluorescence Intensity" register="5857" address="5856" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+      </readings>
+    </device>
+    <device id="aqua-troll-700" name="Aqua TROLL 700" family="Aqua TROLL multiparameter sonde" protocol="plc-interface" layout="plc7" device-id="unknown (read 9001)" min-firmware="unknown" status="compatible-unverified" docs="at700-qsg at700-spec at500-800-spec">
+      <note>No operator manual was downloadable. Spec sheet lists RS-485/Modbus; same 500-800 platform, so the PLC map is inferred from the 600/800 manuals. Verify with the 6984 discovery read.</note>
+      <readings>
+        <reading parameter-id="1" key="temperature" name="Temperature" register="5451" address="5450" count="7" function="3" type="float" default-unit="1" confidence="inferred" />
+        <reading parameter-id="2" key="pressure" name="Pressure" register="5458" address="5457" count="7" function="3" type="float" default-unit="17" confidence="inferred" />
+        <reading parameter-id="3" key="depth" name="Depth" register="5465" address="5464" count="7" function="3" type="float" default-unit="38" confidence="inferred" />
+        <reading parameter-id="4" key="level_depth_to_water" name="Level, Depth to Water" register="5472" address="5471" count="7" function="3" type="float" default-unit="38" confidence="inferred" />
+        <reading parameter-id="5" key="level_surface_elevation" name="Level, Surface Elevation" register="5479" address="5478" count="7" function="3" type="float" default-unit="38" confidence="inferred" />
+        <reading parameter-id="9" key="conductivity_actual" name="Actual Conductivity" register="5507" address="5506" count="7" function="3" type="float" default-unit="65" confidence="inferred" />
+        <reading parameter-id="10" key="conductivity_specific" name="Specific Conductivity" register="5514" address="5513" count="7" function="3" type="float" default-unit="65" confidence="inferred" />
+        <reading parameter-id="11" key="resistivity" name="Resistivity" register="5521" address="5520" count="7" function="3" type="float" default-unit="81" confidence="inferred" />
+        <reading parameter-id="12" key="salinity" name="Salinity" register="5528" address="5527" count="7" function="3" type="float" default-unit="97" confidence="inferred" />
+        <reading parameter-id="13" key="tds" name="Total Dissolved Solids" register="5535" address="5534" count="7" function="3" type="float" default-unit="114" confidence="inferred" />
+        <reading parameter-id="14" key="water_density" name="Density of Water" register="5542" address="5541" count="7" function="3" type="float" default-unit="129" confidence="inferred" />
+        <reading parameter-id="16" key="barometric_pressure" name="Barometric Pressure" register="5556" address="5555" count="7" function="3" type="float" default-unit="22" confidence="inferred" />
+        <reading parameter-id="17" key="ph" name="pH" register="5563" address="5562" count="7" function="3" type="float" default-unit="145" confidence="inferred" />
+        <reading parameter-id="18" key="ph_mv" name="pH mV" register="5570" address="5569" count="7" function="3" type="float" default-unit="162" confidence="inferred" />
+        <reading parameter-id="19" key="orp" name="ORP" register="5577" address="5576" count="7" function="3" type="float" default-unit="162" confidence="inferred" />
+        <reading parameter-id="20" key="do_concentration" name="Dissolved Oxygen Concentration" register="5584" address="5583" count="7" function="3" type="float" default-unit="117" confidence="inferred" />
+        <reading parameter-id="21" key="do_saturation" name="Dissolved Oxygen % Saturation" register="5591" address="5590" count="7" function="3" type="float" default-unit="177" confidence="inferred" />
+        <reading parameter-id="24" key="chloride" name="Chloride (Cl-) Concentration" register="5612" address="5611" count="7" function="3" type="float" default-unit="117" confidence="inferred" />
+        <reading parameter-id="25" key="turbidity" name="Turbidity" register="5619" address="5618" count="7" function="3" type="float" default-unit="194" confidence="inferred" />
+        <reading parameter-id="30" key="oxygen_partial_pressure" name="Oxygen Partial Pressure" register="5654" address="5653" count="7" function="3" type="float" default-unit="26" confidence="inferred" />
+        <reading parameter-id="31" key="tss" name="Total Suspended Solids" register="5661" address="5660" count="7" function="3" type="float" default-unit="117" confidence="inferred" />
+        <reading parameter-id="32" key="external_voltage" name="External Voltage" register="5668" address="5667" count="7" function="3" type="float" default-unit="163" confidence="inferred" />
+        <reading parameter-id="33" key="battery_capacity" name="Battery Capacity (remaining)" register="5675" address="5674" count="7" function="3" type="float" default-unit="241" confidence="inferred" />
+        <reading parameter-id="34" key="rhodamine_concentration" name="Rhodamine WT Concentration" register="5682" address="5681" count="7" function="3" type="float" default-unit="118" confidence="inferred" />
+        <reading parameter-id="35" key="rhodamine_rfu" name="Rhodamine WT Fluorescence Intensity" register="5689" address="5688" count="7" function="3" type="float" default-unit="257" confidence="inferred" />
+        <reading parameter-id="36" key="chloride_mv" name="Chloride (Cl-) mV" register="5696" address="5695" count="7" function="3" type="float" default-unit="162" confidence="inferred" />
+        <reading parameter-id="37" key="nitrate_n" name="Nitrate as Nitrogen (NO3-N) Concentration" register="5703" address="5702" count="7" function="3" type="float" default-unit="117" confidence="inferred" />
+        <reading parameter-id="38" key="nitrate_mv" name="Nitrate (NO3-) mV" register="5710" address="5709" count="7" function="3" type="float" default-unit="162" confidence="inferred" />
+        <reading parameter-id="39" key="ammonium_n" name="Ammonium as Nitrogen (NH4+-N) Concentration" register="5717" address="5716" count="7" function="3" type="float" default-unit="117" confidence="inferred" />
+        <reading parameter-id="40" key="ammonium_mv" name="Ammonium (NH4+) mV" register="5724" address="5723" count="7" function="3" type="float" default-unit="162" confidence="inferred" />
+        <reading parameter-id="41" key="ammonia_n" name="Ammonia as Nitrogen (NH3-N) Concentration" register="5731" address="5730" count="7" function="3" type="float" default-unit="117" confidence="inferred" />
+        <reading parameter-id="42" key="total_ammonia_n" name="Total Ammonia as Nitrogen (NH3-N) Concentration" register="5738" address="5737" count="7" function="3" type="float" default-unit="117" confidence="inferred" />
+        <reading parameter-id="48" key="eh" name="Eh" register="5780" address="5779" count="7" function="3" type="float" default-unit="162" confidence="inferred" />
+        <reading parameter-id="49" key="velocity" name="Velocity" register="5787" address="5786" count="7" function="3" type="float" default-unit="" confidence="inferred" />
+        <reading parameter-id="50" key="chla_concentration" name="Chlorophyll-a Concentration" register="5794" address="5793" count="7" function="3" type="float" default-unit="118" confidence="inferred" />
+        <reading parameter-id="51" key="chla_rfu" name="Chlorophyll-a Fluorescence Intensity" register="5801" address="5800" count="7" function="3" type="float" default-unit="257" confidence="inferred" />
+        <reading parameter-id="54" key="bga_pc_concentration" name="Blue-Green Algae Phycocyanin Concentration" register="5822" address="5821" count="7" function="3" type="float" default-unit="118" confidence="inferred" />
+        <reading parameter-id="55" key="bga_pc_rfu" name="Blue-Green Algae Phycocyanin Fluorescence Intensity" register="5829" address="5828" count="7" function="3" type="float" default-unit="257" confidence="inferred" />
+        <reading parameter-id="58" key="bga_pe_concentration" name="Blue-Green Algae Phycoerythrin Concentration" register="5850" address="5849" count="7" function="3" type="float" default-unit="118" confidence="inferred" />
+        <reading parameter-id="59" key="bga_pe_rfu" name="Blue-Green Algae Phycoerythrin Fluorescence Intensity" register="5857" address="5856" count="7" function="3" type="float" default-unit="257" confidence="inferred" />
+      </readings>
+    </device>
+    <device id="aqua-troll-800" name="Aqua TROLL 800 (non-vented / vented)" family="Aqua TROLL multiparameter sonde" protocol="plc-interface" layout="plc7" device-id="40 / 41" min-firmware="1.01" status="compatible" docs="at800-manual">
+      <note>Adds fluorometer IDs 67-70, 80, 81, 87. Manual prints 4xxxx numbers (45451) - same registers. Explicit wake rule: 0x0D, wait 1 s, EOS 5 s.</note>
+      <readings>
+        <reading parameter-id="1" key="temperature" name="Temperature" register="5451" address="5450" count="7" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="2" key="pressure" name="Pressure" register="5458" address="5457" count="7" function="3" type="float" default-unit="17" confidence="documented" />
+        <reading parameter-id="3" key="depth" name="Depth" register="5465" address="5464" count="7" function="3" type="float" default-unit="38" confidence="documented" />
+        <reading parameter-id="4" key="level_depth_to_water" name="Level, Depth to Water" register="5472" address="5471" count="7" function="3" type="float" default-unit="38" confidence="documented" />
+        <reading parameter-id="5" key="level_surface_elevation" name="Level, Surface Elevation" register="5479" address="5478" count="7" function="3" type="float" default-unit="38" confidence="documented" />
+        <reading parameter-id="9" key="conductivity_actual" name="Actual Conductivity" register="5507" address="5506" count="7" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading parameter-id="10" key="conductivity_specific" name="Specific Conductivity" register="5514" address="5513" count="7" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading parameter-id="11" key="resistivity" name="Resistivity" register="5521" address="5520" count="7" function="3" type="float" default-unit="81" confidence="documented" />
+        <reading parameter-id="12" key="salinity" name="Salinity" register="5528" address="5527" count="7" function="3" type="float" default-unit="97" confidence="documented" />
+        <reading parameter-id="13" key="tds" name="Total Dissolved Solids" register="5535" address="5534" count="7" function="3" type="float" default-unit="114" confidence="documented" />
+        <reading parameter-id="14" key="water_density" name="Density of Water" register="5542" address="5541" count="7" function="3" type="float" default-unit="129" confidence="documented" />
+        <reading parameter-id="16" key="barometric_pressure" name="Barometric Pressure" register="5556" address="5555" count="7" function="3" type="float" default-unit="22" confidence="documented" />
+        <reading parameter-id="17" key="ph" name="pH" register="5563" address="5562" count="7" function="3" type="float" default-unit="145" confidence="documented" />
+        <reading parameter-id="18" key="ph_mv" name="pH mV" register="5570" address="5569" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="19" key="orp" name="ORP" register="5577" address="5576" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="20" key="do_concentration" name="Dissolved Oxygen Concentration" register="5584" address="5583" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="21" key="do_saturation" name="Dissolved Oxygen % Saturation" register="5591" address="5590" count="7" function="3" type="float" default-unit="177" confidence="documented" />
+        <reading parameter-id="24" key="chloride" name="Chloride (Cl-) Concentration" register="5612" address="5611" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="25" key="turbidity" name="Turbidity" register="5619" address="5618" count="7" function="3" type="float" default-unit="194" confidence="documented" />
+        <reading parameter-id="30" key="oxygen_partial_pressure" name="Oxygen Partial Pressure" register="5654" address="5653" count="7" function="3" type="float" default-unit="26" confidence="documented" />
+        <reading parameter-id="31" key="tss" name="Total Suspended Solids" register="5661" address="5660" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="32" key="external_voltage" name="External Voltage" register="5668" address="5667" count="7" function="3" type="float" default-unit="163" confidence="documented" />
+        <reading parameter-id="33" key="battery_capacity" name="Battery Capacity (remaining)" register="5675" address="5674" count="7" function="3" type="float" default-unit="241" confidence="documented" />
+        <reading parameter-id="34" key="rhodamine_concentration" name="Rhodamine WT Concentration" register="5682" address="5681" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="35" key="rhodamine_rfu" name="Rhodamine WT Fluorescence Intensity" register="5689" address="5688" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="36" key="chloride_mv" name="Chloride (Cl-) mV" register="5696" address="5695" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="37" key="nitrate_n" name="Nitrate as Nitrogen (NO3-N) Concentration" register="5703" address="5702" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="38" key="nitrate_mv" name="Nitrate (NO3-) mV" register="5710" address="5709" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="39" key="ammonium_n" name="Ammonium as Nitrogen (NH4+-N) Concentration" register="5717" address="5716" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="40" key="ammonium_mv" name="Ammonium (NH4+) mV" register="5724" address="5723" count="7" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading parameter-id="41" key="ammonia_n" name="Ammonia as Nitrogen (NH3-N) Concentration" register="5731" address="5730" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="42" key="total_ammonia_n" name="Total Ammonia as Nitrogen (NH3-N) Concentration" register="5738" address="5737" count="7" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="50" key="chla_concentration" name="Chlorophyll-a Concentration" register="5794" address="5793" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="51" key="chla_rfu" name="Chlorophyll-a Fluorescence Intensity" register="5801" address="5800" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="54" key="bga_pc_concentration" name="Blue-Green Algae Phycocyanin Concentration" register="5822" address="5821" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="55" key="bga_pc_rfu" name="Blue-Green Algae Phycocyanin Fluorescence Intensity" register="5829" address="5828" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="58" key="bga_pe_concentration" name="Blue-Green Algae Phycoerythrin Concentration" register="5850" address="5849" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="59" key="bga_pe_rfu" name="Blue-Green Algae Phycoerythrin Fluorescence Intensity" register="5857" address="5856" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="67" key="fluorescein_concentration" name="Fluorescein WT Concentration" register="5913" address="5912" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="68" key="fluorescein_rfu" name="Fluorescein WT Fluorescence Intensity" register="5920" address="5919" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="69" key="fdom_concentration" name="fDOM Concentration" register="5927" address="5926" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="70" key="fdom_rfu" name="fDOM Fluorescence Intensity" register="5934" address="5933" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="80" key="crude_oil_concentration" name="Crude Oil Concentration" register="6004" address="6003" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+        <reading parameter-id="81" key="crude_oil_rfu" name="Crude Oil Fluorescence Intensity" register="6011" address="6010" count="7" function="3" type="float" default-unit="257" confidence="documented" />
+        <reading parameter-id="87" key="cdom_concentration" name="CDOM Concentration" register="6053" address="6052" count="7" function="3" type="float" default-unit="118" confidence="documented" />
+      </readings>
+    </device>
+    <device id="level-troll-400" name="Level TROLL 400" family="Level TROLL (pressure/level)" protocol="native-fixed" layout="native8|plc7" device-id="30" status="compatible" docs="lt-manual lt-sdi12">
+      <note>Docs conflict on block offsets: current manual prints the plc7 offsets (quality at +2, parameter id at +4) for these 38/46/54 blocks, while the native In-Situ spec puts parameter id at +2 and quality at +4. Apply block-layouts/detection-rule.</note>
+      <readings>
+        <reading parameter-id="2" key="pressure" name="Pressure" register="38" address="37" count="8" function="3" type="float" default-unit="17" confidence="documented" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="3" key="depth" name="Depth" register="54" address="53" count="8" function="3" type="float" default-unit="38" confidence="documented" note="Register 54 holds ONE of Depth(3) / Depth to Water(4) / Surface Elevation(5), selected in VuSitu; read offset parameter_id to know which." />
+      </readings>
+    </device>
+    <device id="level-troll-500" name="Level TROLL 500" family="Level TROLL (pressure/level)" protocol="native-fixed" layout="native8|plc7" device-id="1" status="compatible" docs="lt-manual lt-baro-manual-old lt-manual-2010">
+      <note>Docs conflict on block offsets: current manual prints the plc7 offsets (quality at +2, parameter id at +4) for these 38/46/54 blocks, while the native In-Situ spec puts parameter id at +2 and quality at +4. Apply block-layouts/detection-rule.</note>
+      <readings>
+        <reading parameter-id="2" key="pressure" name="Pressure" register="38" address="37" count="8" function="3" type="float" default-unit="17" confidence="documented" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="3" key="depth" name="Depth" register="54" address="53" count="8" function="3" type="float" default-unit="38" confidence="documented" note="Register 54 holds ONE of Depth(3) / Depth to Water(4) / Surface Elevation(5), selected in VuSitu; read offset parameter_id to know which." />
+      </readings>
+    </device>
+    <device id="level-troll-700" name="Level TROLL 700 / 700H" family="Level TROLL (pressure/level)" protocol="native-fixed" layout="native8|plc7" device-id="2" status="compatible" docs="lt-manual lt-baro-manual-old">
+      <note>Docs conflict on block offsets: current manual prints the plc7 offsets (quality at +2, parameter id at +4) for these 38/46/54 blocks, while the native In-Situ spec puts parameter id at +2 and quality at +4. Apply block-layouts/detection-rule.</note>
+      <readings>
+        <reading parameter-id="2" key="pressure" name="Pressure" register="38" address="37" count="8" function="3" type="float" default-unit="17" confidence="documented" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="3" key="depth" name="Depth" register="54" address="53" count="8" function="3" type="float" default-unit="38" confidence="documented" note="Register 54 holds ONE of Depth(3) / Depth to Water(4) / Surface Elevation(5), selected in VuSitu; read offset parameter_id to know which." />
+      </readings>
+    </device>
+    <device id="baro-troll" name="BaroTROLL" family="Level TROLL (barometric)" protocol="native-fixed" layout="native8|plc7" device-id="3" status="compatible-unverified" docs="lt-manual lt-baro-manual-old">
+      <note>Device ID 3 is documented; the register table is not printed for BaroTROLL - inferred from Rugged BaroTROLL (baro at 38, temperature at 46). Docs conflict on block offsets: current manual prints the plc7 offsets (quality at +2, parameter id at +4) for these 38/46/54 blocks, while the native In-Situ spec puts parameter id at +2 and quality at +4. Apply block-layouts/detection-rule.</note>
+      <readings>
+        <reading parameter-id="16" key="barometric_pressure" name="Barometric Pressure" register="38" address="37" count="8" function="3" type="float" default-unit="22" confidence="inferred" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="inferred" />
+      </readings>
+    </device>
+    <device id="rugged-troll-200" name="Rugged TROLL 200" family="Rugged TROLL (pressure/level)" protocol="native-fixed" layout="native8|plc7" device-id="16" status="compatible" docs="rt-manual rt-manual-old lt-sdi12">
+      <note>Docs conflict on block offsets: current manual prints the plc7 offsets (quality at +2, parameter id at +4) for these 38/46/54 blocks, while the native In-Situ spec puts parameter id at +2 and quality at +4. Apply block-layouts/detection-rule.</note>
+      <readings>
+        <reading parameter-id="2" key="pressure" name="Pressure" register="38" address="37" count="8" function="3" type="float" default-unit="17" confidence="documented" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="3" key="depth" name="Depth" register="54" address="53" count="8" function="3" type="float" default-unit="38" confidence="documented" note="Register 54 holds ONE of Depth(3) / Depth to Water(4) / Surface Elevation(5), selected in VuSitu; read offset parameter_id to know which." />
+      </readings>
+    </device>
+    <device id="rugged-baro-troll" name="Rugged BaroTROLL" family="Rugged TROLL (barometric)" protocol="native-fixed" layout="native8|plc7" device-id="17" status="compatible" docs="rt-manual">
+      <note>Barometric pressure default unit is PSI (17) here, unlike the Aqua TROLL sondes (mmHg). Docs conflict on block offsets: current manual prints the plc7 offsets (quality at +2, parameter id at +4) for these 38/46/54 blocks, while the native In-Situ spec puts parameter id at +2 and quality at +4. Apply block-layouts/detection-rule.</note>
+      <readings>
+        <reading parameter-id="16" key="barometric_pressure" name="Barometric Pressure" register="38" address="37" count="8" function="3" type="float" default-unit="17" confidence="documented" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+      </readings>
+    </device>
+    <device id="aqua-troll-100" name="Aqua TROLL 100" family="Aqua TROLL (conductivity/temperature)" protocol="native-fixed" layout="native8|plc7" device-id="10" status="compatible" docs="at100-200-manual at100-200-spec at100-200-sdi12">
+      <note>Docs conflict on block offsets: current manual prints the plc7 offsets (quality at +2, parameter id at +4) for these 38/46/54 blocks, while the native In-Situ spec puts parameter id at +2 and quality at +4. Apply block-layouts/detection-rule.</note>
+      <readings>
+        <reading parameter-id="9" key="conductivity_actual" name="Actual Conductivity" register="38" address="37" count="8" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading parameter-id="10" key="conductivity_specific" name="Specific Conductivity" register="46" address="45" count="8" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="54" address="53" count="8" function="3" type="float" default-unit="1" confidence="inferred" note="Not in the manual table; the 54 slot is unaccounted for and the instrument measures temperature. Verify parameter_id." />
+        <reading parameter-id="12" key="salinity" name="Salinity" register="62" address="61" count="8" function="3" type="float" default-unit="97" confidence="corrected" note="Manual prints 0064, which breaks the 8-register stride and overlaps the TDS block; 62 fits the stride. Verify parameter_id." />
+        <reading parameter-id="13" key="tds" name="Total Dissolved Solids" register="70" address="69" count="8" function="3" type="float" default-unit="114" confidence="documented" />
+        <reading parameter-id="11" key="resistivity" name="Resistivity" register="78" address="77" count="8" function="3" type="float" default-unit="81" confidence="documented" />
+        <reading parameter-id="14" key="water_density" name="Density of Water" register="86" address="85" count="8" function="3" type="float" default-unit="129" confidence="documented" />
+      </readings>
+    </device>
+    <device id="aqua-troll-200" name="Aqua TROLL 200" family="Aqua TROLL (CTD)" protocol="native-fixed" layout="native8|plc7" device-id="2 (as printed - same as Level TROLL 700, likely a doc error; read 9001)" status="compatible" docs="at100-200-manual at100-200-spec at100-200-sdi12">
+      <note>Docs conflict on block offsets: current manual prints the plc7 offsets (quality at +2, parameter id at +4) for these 38/46/54 blocks, while the native In-Situ spec puts parameter id at +2 and quality at +4. Apply block-layouts/detection-rule.</note>
+      <readings>
+        <reading parameter-id="2" key="pressure" name="Pressure" register="38" address="37" count="8" function="3" type="float" default-unit="17" confidence="documented" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="3" key="depth" name="Depth" register="54" address="53" count="8" function="3" type="float" default-unit="38" confidence="documented" note="Register 54 holds ONE of Depth / Depth to Water / Surface Elevation (VuSitu setting)." />
+        <reading parameter-id="9" key="conductivity_actual" name="Actual Conductivity" register="62" address="61" count="8" function="3" type="float" default-unit="65" confidence="corrected" note="Manual prints 0064; stride and the following block (70) give 62. Verify parameter_id." />
+        <reading parameter-id="10" key="conductivity_specific" name="Specific Conductivity" register="70" address="69" count="8" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading parameter-id="12" key="salinity" name="Salinity" register="78" address="77" count="8" function="3" type="float" default-unit="97" confidence="documented" />
+        <reading parameter-id="13" key="tds" name="Total Dissolved Solids" register="86" address="85" count="8" function="3" type="float" default-unit="114" confidence="documented" />
+        <reading parameter-id="11" key="resistivity" name="Resistivity" register="94" address="93" count="8" function="3" type="float" default-unit="81" confidence="documented" />
+        <reading parameter-id="14" key="water_density" name="Density of Water" register="102" address="101" count="8" function="3" type="float" default-unit="129" confidence="documented" />
+      </readings>
+    </device>
+    <device id="rdo-pro-x" name="RDO PRO-X" family="RDO optical dissolved oxygen" protocol="native-fixed" layout="native8|plc7" device-id="31" status="compatible" docs="rdox-manual rdo-modbus rdox-qsg">
+      <note>RDO guide (2015) documents native8 (parameter id at +2); the newer PRO-X manual prints plc7 offsets for the same registers. Apply block-layouts/detection-rule. Quality 5 = RDO cap expired.</note>
+      <readings>
+        <reading parameter-id="20" key="do_concentration" name="Dissolved Oxygen Concentration" register="38" address="37" count="8" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="21" key="do_saturation" name="Dissolved Oxygen % Saturation" register="54" address="53" count="8" function="3" type="float" default-unit="177" confidence="documented" />
+        <reading parameter-id="30" key="oxygen_partial_pressure" name="Oxygen Partial Pressure" register="62" address="61" count="8" function="3" type="float" default-unit="26" confidence="documented" />
+      </readings>
+    </device>
+    <device id="rdo-titan" name="RDO Titan" family="RDO optical dissolved oxygen" protocol="native-fixed" layout="native8" device-id="19" status="compatible" docs="rdo-titan-manual rdo-modbus">
+      <note>Native8 layout per RDO guide.</note>
+      <readings>
+        <reading parameter-id="20" key="do_concentration" name="Dissolved Oxygen Concentration" register="38" address="37" count="8" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="21" key="do_saturation" name="Dissolved Oxygen % Saturation" register="54" address="53" count="8" function="3" type="float" default-unit="177" confidence="documented" />
+        <reading parameter-id="30" key="oxygen_partial_pressure" name="Oxygen Partial Pressure" register="62" address="61" count="8" function="3" type="float" default-unit="26" confidence="documented" />
+      </readings>
+    </device>
+    <device id="rdo-pro" name="RDO PRO (legacy)" family="RDO optical dissolved oxygen" protocol="native-fixed" layout="native8" device-id="12" status="compatible-unverified" docs="rdo-modbus rdo-pro-sdi12">
+      <note>Legacy predecessor of the PRO-X. Device ID 12 is from the RDO guide; register layout assumed identical to PRO-X/Titan.</note>
+      <readings>
+        <reading parameter-id="20" key="do_concentration" name="Dissolved Oxygen Concentration" register="38" address="37" count="8" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading parameter-id="21" key="do_saturation" name="Dissolved Oxygen % Saturation" register="54" address="53" count="8" function="3" type="float" default-unit="177" confidence="documented" />
+        <reading parameter-id="30" key="oxygen_partial_pressure" name="Oxygen Partial Pressure" register="62" address="61" count="8" function="3" type="float" default-unit="26" confidence="documented" />
+      </readings>
+    </device>
+    <device id="aqua-troll-400" name="Aqua TROLL 400 (Multi-PRO 400)" family="Aqua TROLL multiparameter (fixed sensors)" protocol="native-sensor-map" layout="native8" device-id="18" status="compatible" docs="at400-modbus at400-manual">
+      <note>No PLC interface (no 5451/6984). Each built-in sensor has a fixed data base: RDO = 1, Conductivity = 501, Level = 1001, pH/ORP = 1501. Parameter blocks start at base + 37 + 8 x (n - 1). Probe template version at 7000.</note>
+      <readings>
+        <reading sensor="RDO" parameter-id="20" key="do_concentration" name="Dissolved Oxygen Concentration" register="38" address="37" count="8" function="3" type="float" default-unit="117" confidence="documented" />
+        <reading sensor="RDO" parameter-id="1" key="temperature" name="Temperature" register="46" address="45" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading sensor="RDO" parameter-id="21" key="do_saturation" name="Dissolved Oxygen % Saturation" register="54" address="53" count="8" function="3" type="float" default-unit="177" confidence="documented" />
+        <reading sensor="RDO" parameter-id="30" key="oxygen_partial_pressure" name="Oxygen Partial Pressure" register="62" address="61" count="8" function="3" type="float" default-unit="26" confidence="documented" />
+        <reading sensor="Conductivity" parameter-id="9" key="conductivity_actual" name="Actual Conductivity" register="538" address="537" count="8" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading sensor="Conductivity" parameter-id="1" key="temperature" name="Temperature" register="546" address="545" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading sensor="Conductivity" parameter-id="10" key="conductivity_specific" name="Specific Conductivity" register="554" address="553" count="8" function="3" type="float" default-unit="65" confidence="documented" />
+        <reading sensor="Conductivity" parameter-id="12" key="salinity" name="Salinity" register="562" address="561" count="8" function="3" type="float" default-unit="97" confidence="documented" />
+        <reading sensor="Conductivity" parameter-id="13" key="tds" name="Total Dissolved Solids" register="570" address="569" count="8" function="3" type="float" default-unit="114" confidence="documented" />
+        <reading sensor="Conductivity" parameter-id="11" key="resistivity" name="Resistivity" register="578" address="577" count="8" function="3" type="float" default-unit="81" confidence="documented" />
+        <reading sensor="Conductivity" parameter-id="14" key="water_density" name="Density of Water" register="586" address="585" count="8" function="3" type="float" default-unit="129" confidence="documented" />
+        <reading sensor="Level" parameter-id="2" key="pressure" name="Pressure" register="1038" address="1037" count="8" function="3" type="float" default-unit="17" confidence="documented" />
+        <reading sensor="Level" parameter-id="1" key="temperature" name="Temperature" register="1046" address="1045" count="8" function="3" type="float" default-unit="1" confidence="documented" />
+        <reading sensor="Level" parameter-id="3" key="depth" name="Depth" register="1054" address="1053" count="8" function="3" type="float" default-unit="38" confidence="documented" note="Level parameter (3/4/5) selectable; parameter_id register is writable." />
+        <reading sensor="pH/ORP" parameter-id="17" key="ph" name="pH" register="1538" address="1537" count="8" function="3" type="float" default-unit="145" confidence="documented" />
+        <reading sensor="pH/ORP" parameter-id="18" key="ph_mv" name="pH mV" register="1546" address="1545" count="8" function="3" type="float" default-unit="162" confidence="documented" />
+        <reading sensor="pH/ORP" parameter-id="19" key="orp" name="ORP" register="1554" address="1553" count="8" function="3" type="float" default-unit="162" confidence="corrected" note="Guide prints the parameter-id register as 4556; the value register on the line above is 1554 and the stride confirms 1554." />
+      </readings>
+    </device>
+    <device id="troll-9500" name="TROLL 9500 / MP TROLL 9500 (legacy)" protocol="none" status="not-supported" docs="troll9500-manual troll-com">
+      <note>No Modbus register documentation. The 2009 manual covers SDI-12 and In-Situ's proprietary RS485 protocol (Win-Situ 4); the TROLL Com sheet lists RS485 without Modbus for this model. Use SDI-12 or a different approach.</note>
+    </device>
+    <device id="rugged-troll-100" name="Rugged TROLL 100" protocol="none" status="not-supported" docs="rt-manual rt-manual-old">
+      <note>Logging-only instrument; not covered by any Modbus PLC section. Data retrieval via Win-Situ/VuSitu download.</note>
+    </device>
+    <device id="level-troll-300" name="Level TROLL 300 (legacy)" protocol="none" status="not-supported" docs="lt300-manual lt-manual-2010">
+      <note>Legacy model predating the current register tables; not covered by a Modbus register list in the archived docs.</note>
+    </device>
+  </devices>
+  <known-issues>
+    <issue docs="at500-manual">Chlorophyll-a Concentration (ID 50) printed as register 5894; formula and the AT600/AT800 manuals give 5794. Corrected.</issue>
+    <issue docs="at500-manual">Block offset 3 (Units ID) typed as "float"; it is a 1-register ushort (AT600 spec, AT800 manual).</issue>
+    <issue docs="at500-manual">Eh (ID 48) and Ammonium mV (ID 40) default unit printed as "162 = mg/L"; unit 162 is mV.</issue>
+    <issue docs="at500-manual">Velocity (ID 49) default unit printed as "118 = ug/L"; velocity units are 305/306. Read units register (+3) at runtime.</issue>
+    <issue docs="at500-manual">Discovery map row 6987 prints "65...51"; should be 62...51 (AT600 interface spec).</issue>
+    <issue docs="at400-modbus">ORP parameter-id register printed as 4556; correct block start is 1554 (parameter id at 1556). Corrected.</issue>
+    <issue docs="at100-200-manual">Salinity (AT100) and Actual Conductivity (AT200) printed at 0064; breaks the 8-register stride. Corrected to 62 - verify on hardware.</issue>
+    <issue docs="at100-200-manual">Device ID for Aqua TROLL 200 printed as 2, which collides with Level TROLL 700/700H. Read 9001 and match on the observed value.</issue>
+    <issue docs="lt-manual rt-manual at100-200-manual rdox-manual">Current manuals describe the 38/46/54 blocks with the 7-register PLC offsets, while the 2015 RDO guide, the AT400 guide and the AT600 spec define the native 8-register block (parameter id at +2, quality at +4). Use the detection rule.</issue>
+    <issue docs="at500-manual at600-manual">PLC interface needs firmware &gt;= 1.71 on Aqua TROLL 500/600 (&gt;= 1.01 on 800). Check register 9007.</issue>
+  </known-issues>
+  <documents base="docs/pdf" text-base="docs/text">
+    <document id="at500-manual" path="docs/pdf/aqua-troll-500-600-700-800/Aqua_TROLL_500_Manual.pdf" text-path="docs/text/aqua-troll-500-600-700-800/Aqua_TROLL_500_Manual.txt" pages="59" sha256="a61485d06e4d496dbd6da50ae14ade1ee8fe5ea254f53b16761a98e5f93b663c" source="https://in-situ.com/pub/media/support/documents/Aqua_TROLL_500_Manual.pdf" retrieved="2026-11-06">Aqua TROLL 500 Operator's Manual (0050702, 2019-06-18)</document>
+    <document id="at600-manual" path="docs/pdf/aqua-troll-500-600-700-800/Aqua_TROLL_600_Manual.pdf" text-path="docs/text/aqua-troll-500-600-700-800/Aqua_TROLL_600_Manual.txt" pages="142" sha256="c56c0b69f481ca8072fdd66b8f09d69d4fdd587cc9ae58ee9867013156c0e9dd" source="https://in-situ.com/pub/media/support/documents/Aqua_TROLL_600_Manual.pdf" retrieved="2026-11-06">Aqua TROLL 600 Operator's Manual (current)</document>
+    <document id="at600-manual-2016" path="docs/pdf/aqua-troll-500-600-700-800/Aqua_TROLL_600_Manual_2016.pdf" text-path="docs/text/aqua-troll-500-600-700-800/Aqua_TROLL_600_Manual_2016.txt" pages="71" sha256="e3832996be4d3f25f0d9c73264092e8895acb96e4e2358a8ba9d05262018d943" source="https://in-situ.com/us/pub/media/support/documents/0096402.pdf" retrieved="2026-11-06">Aqua TROLL 600 Operator's Manual (P/N 0096402, 2016 edition)</document>
+    <document id="at600-ifspec" path="docs/pdf/aqua-troll-500-600-700-800/Aqua_TROLL_600_Interface_Specification.pdf" text-path="docs/text/aqua-troll-500-600-700-800/Aqua_TROLL_600_Interface_Specification.txt" pages="111" sha256="ebac569416f31a85f1f377ec26645ca0a6b670f09fcee9d4da6a147cb3507b34" source="https://documents.thermofisher.com/TFS-Assets/ANZ/Handbooks/aqua-troll-600-interface-specification.pdf" retrieved="2026-11-06">Aqua TROLL 600 Interface Specification rev 1.33 (2019-04-15) - full native register map</document>
+    <document id="at800-manual" path="docs/pdf/aqua-troll-500-600-700-800/Aqua_TROLL_800_Manual.pdf" text-path="docs/text/aqua-troll-500-600-700-800/Aqua_TROLL_800_Manual.txt" pages="156" sha256="26b90c50a2ccd78b609c981fa14f9f58fdb64b920b1466ebfbdbba8552230270" source="https://media.in-situ.com/FDUAXN8W/as/cwvcnt7f4fnbcv5k7n7n5n/Aqua_TROLL_800_Manual" retrieved="2026-11-06">Aqua TROLL 800 Operator's Manual</document>
+    <document id="at700-qsg" path="docs/pdf/aqua-troll-500-600-700-800/Aqua_TROLL_700_Quick_Start_Guide.pdf" text-path="docs/text/aqua-troll-500-600-700-800/Aqua_TROLL_700_Quick_Start_Guide.txt" pages="5" sha256="f888c6169e37ca09c597131d4dd2473ec620c0c050a868bb4ef67e4a7a708bbf" source="https://media.in-situ.com/FDUAXN8W/as/th8zc9jp6ns67wssqn3bpvf3/Aqua_TROLL_700_Quick_Start_Guide" retrieved="2026-11-06">Aqua TROLL 700 Quick Start Guide</document>
+    <document id="at700-spec" path="docs/pdf/aqua-troll-500-600-700-800/Aqua_TROLL_700_Spec_Sheet.pdf" text-path="docs/text/aqua-troll-500-600-700-800/Aqua_TROLL_700_Spec_Sheet.txt" pages="2" sha256="ee9438bf65cffde08b43bd719a61e788ca4a2d519e408d794def999d7802c28b" source="https://media.in-situ.com/FDUAXN8W/as/mr6n8fj6nbfmbn7wqgts2jxh/Aqua_TROLL_700_Spec_Sheet" retrieved="2026-11-06">Aqua TROLL 700 Spec Sheet</document>
+    <document id="at500-800-spec" path="docs/pdf/aqua-troll-500-600-700-800/Aqua_TROLL_500-800_Specifications.pdf" text-path="docs/text/aqua-troll-500-600-700-800/Aqua_TROLL_500-800_Specifications.txt" pages="4" sha256="9e4ef4bdb07a5b8c65f10279726745c8af477e28c1bb380c181aa5371d643d7d" source="https://assets.thermofisher.com/TFS-Assets/ANZ/brochures/in-situ-aqua-troll-500-600-700-800-specifications.pdf" retrieved="2026-11-06">Aqua TROLL 500/600/700/800 Specifications (Thermo Fisher reseller copy)</document>
+    <document id="at400-manual" path="docs/pdf/aqua-troll-400/Aqua_TROLL_400_Manual.pdf" text-path="docs/text/aqua-troll-400/Aqua_TROLL_400_Manual.txt" pages="52" sha256="6150e1ce1bb27a1c62bd35f2decdc9f6744f954a8fa6a66cb3f2d6a36c400fe2" source="https://cdn.shopify.com/s/files/1/0797/9339/files/Aqua_TROLL_400_Manual.pdf" retrieved="2026-11-06">Aqua TROLL 400 Operator's Manual</document>
+    <document id="at400-modbus" path="docs/pdf/aqua-troll-400/Aqua_TROLL_400_Modbus_SDI-12_Guide.pdf" text-path="docs/text/aqua-troll-400/Aqua_TROLL_400_Modbus_SDI-12_Guide.txt" pages="79" sha256="83ad362788274519291fb7b93d00cc466be540cd354909d3efc777cabecb54f4" source="https://aquaticlife.ca/wp-content/uploads/2016/05/Aqua-TROLL-400-Modbus-SDI-12-Guide.pdf" retrieved="2026-11-06">Aqua TROLL 400 Modbus and SDI-12 Reference Guide (rev 003, 2014-03)</document>
+    <document id="at100-200-manual" path="docs/pdf/aqua-troll-100-200/Aqua_TROLL_100-200_Manual.pdf" text-path="docs/text/aqua-troll-100-200/Aqua_TROLL_100-200_Manual.txt" pages="73" sha256="00515a15a813966b3aaf5d2ab2a4db1de9a443be1f9655684687a0b47fbd99a9" source="https://in-situ.com/pub/media/support/documents/Aqua_TROLL_100-200_Manual.pdf" retrieved="2026-11-06">Aqua TROLL 100/200 Operator's Manual (2024-02-13)</document>
+    <document id="at100-200-spec" path="docs/pdf/aqua-troll-100-200/Aqua_TROLL_100-200_Spec_Sheet.pdf" text-path="docs/text/aqua-troll-100-200/Aqua_TROLL_100-200_Spec_Sheet.txt" pages="2" sha256="5cadd9acb506eb405f693eb6c5902b06280c3c691425d271e32632430603116b" source="https://media.in-situ.com/FDUAXN8W/as/2x9skpnqx73m2spspwx6x3rg/Aqua_TROLL_100_200_Spec_Sheet" retrieved="2026-11-06">Aqua TROLL 100/200 Spec Sheet</document>
+    <document id="at100-200-sdi12" path="docs/pdf/aqua-troll-100-200/SDI-12_Commands_Aqua_TROLL_100-200.pdf" text-path="docs/text/aqua-troll-100-200/SDI-12_Commands_Aqua_TROLL_100-200.txt" pages="6" sha256="10e9f46f5c2a505eeec055e8a430f4e44b6a63883c996e21a6789b8317ab4649" source="https://in-situ.com/us/pub/media/support/documents/SDI-12-Commands-and-Aqua-TROLL-100-200-Responses.pdf" retrieved="2026-11-06">SDI-12 Commands and Aqua TROLL 100/200 Responses (tech note, 2006)</document>
+    <document id="lt-manual" path="docs/pdf/level-troll-baro-troll/Level_TROLL_400-500-700-700h_Manual.pdf" text-path="docs/text/level-troll-baro-troll/Level_TROLL_400-500-700-700h_Manual.txt" pages="87" sha256="40b714a4c16023ff9469f348cb9d3044f1cb58844f4f145ac4d01a7404bd7a55" source="https://in-situ.com/pub/media/support/documents/Level-TROLL-400-500-700-700h_Manual.pdf" retrieved="2026-11-06">Level TROLL 400/500/700/700H Operator's Manual (current)</document>
+    <document id="lt-baro-manual-old" path="docs/pdf/level-troll-baro-troll/Level_TROLL_BaroTROLL_Operators_Manual_aquaticlife.pdf" text-path="docs/text/level-troll-baro-troll/Level_TROLL_BaroTROLL_Operators_Manual_aquaticlife.txt" pages="83" sha256="a238eb06a704329de2b60319fb42c8e933f716156fdd19b455dfede27adcc024" source="https://aquaticlife.ca/wp-content/uploads/2016/05/Level-TROLL-400-500-700-700H-BaroTROLL-Operators-Manual.pdf" retrieved="2026-11-06">Level TROLL 400/500/700/700H &amp; BaroTROLL Operator's Manual (older edition)</document>
+    <document id="lt-manual-geotech" path="docs/pdf/level-troll-baro-troll/Level_TROLL_Operators_Manual_old.pdf" text-path="docs/text/level-troll-baro-troll/Level_TROLL_Operators_Manual_old.txt" pages="84" sha256="0556808d8396017478da19ace1d4279234cb520ea147a18a26e195da6eadf285" source="https://www.geotechenv.com/Manuals/In-Situ_Manuals/Level_TROLL_Operators_Manual.pdf" retrieved="2026-11-06">Level TROLL 400/500/700/700H Operator's Manual (older edition, Geotech mirror)</document>
+    <document id="lt-manual-2010" path="docs/pdf/level-troll-baro-troll/Level_TROLL_700_Manual_old.pdf" text-path="docs/text/level-troll-baro-troll/Level_TROLL_700_Manual_old.txt" pages="79" sha256="a76c1743b732dcdebcb3bcc11d832402e477a33eee500eaa0359d984b3b223fe" source="https://www.enviroequipment.com/sites/default/files/documents/instruments/In-Situ-Level-Troll-700-Manual.pdf" retrieved="2026-11-06">Level TROLL 300/500/700 Operator's Manual (March 2010)</document>
+    <document id="lt300-manual" path="docs/pdf/level-troll-baro-troll/Level_TROLL_300_Manual.pdf" text-path="docs/text/level-troll-baro-troll/Level_TROLL_300_Manual.txt" pages="84" sha256="2d62e66f73a6f6daec340e973ed8c4f6e741c9ee97a857c0fe3240491449eed3" source="https://in-situ.com/pub/media/support/documents/Level-TROLL-300-Manual.pdf" retrieved="2026-11-06">Level TROLL 300/500 Operator's Manual (legacy)</document>
+    <document id="lt-sdi12" path="docs/pdf/level-troll-baro-troll/SDI-12_Commands_Tech_Note.pdf" text-path="docs/text/level-troll-baro-troll/SDI-12_Commands_Tech_Note.txt" pages="6" sha256="b9b52d1cd3a8f9b5a7c8447bd0e6f84e91677f5476f1c92f1588f6ccffd9aa8a" source="https://in-situ.com/pub/media/support/documents/SDI-12_Commands_Tech_Note.pdf" retrieved="2026-11-06">Level TROLL 400/500/700 and Rugged TROLL 200 SDI-12 Defaults (tech note, 2020-05-22)</document>
+    <document id="rt-manual" path="docs/pdf/rugged-troll/Rugged_TROLL_Manual.pdf" text-path="docs/text/rugged-troll/Rugged_TROLL_Manual.txt" pages="55" sha256="32d3818b31e32c34579ebea66ab47a31b6b5b257088d3a2bf3ed43f884a62f0c" source="https://in-situ.com/pub/media/support/documents/Rugged_TROLL_Manual.pdf" retrieved="2026-11-06">Rugged TROLL / Rugged BaroTROLL Operator's Manual (2023-10-12)</document>
+    <document id="rt-manual-old" path="docs/pdf/rugged-troll/Rugged_TROLL_100_200_Manual_old.pdf" text-path="docs/text/rugged-troll/Rugged_TROLL_100_200_Manual_old.txt" pages="6" sha256="389e06b223e709fff4b64364cbad4a58e220649fb16686a6a4d58b8f7a61c131" source="https://www.geotechenv.com/Manuals/In-Situ_Manuals/Rugged_Troll_100_200.pdf" retrieved="2026-11-06">Rugged TROLL 100/200 Operator's Manual (legacy)</document>
+    <document id="rdox-manual" path="docs/pdf/rdo/RDO_Pro-X_Manual.pdf" text-path="docs/text/rdo/RDO_Pro-X_Manual.txt" pages="30" sha256="0896931229c8151d14e20674c886346b222b0193ffc61a4dc7d88035418de2c2" source="https://media.in-situ.com/FDUAXN8W/as/4npqcfhxh4gvmtbs7fsts5/RDO_Pro-X_Manual" retrieved="2026-11-06">RDO PRO-X Operator's Manual</document>
+    <document id="rdox-qsg" path="docs/pdf/rdo/RDO_ProX_Quick_Start_Guide.pdf" text-path="docs/text/rdo/RDO_ProX_Quick_Start_Guide.txt" pages="2" sha256="0b95f91e6e4b8249de3a2fba2b42a0e2a77040002acb51c7fff68e1678fe8f74" source="https://media.in-situ.com/FDUAXN8W/as/tkhvt8gf34nw7nh698gps6n/RDO_ProX_Quick_Start_Guide" retrieved="2026-11-06">RDO PRO-X Quick Start Guide</document>
+    <document id="rdo-modbus" path="docs/pdf/rdo/RDO_Pro-X_and_Titan_Modbus_SDI-12_Guide.pdf" text-path="docs/text/rdo/RDO_Pro-X_and_Titan_Modbus_SDI-12_Guide.txt" pages="50" sha256="77b07ab9dbda7ae53afe4d6ca624fa8ca5f124cd54a4768a7c12c6f76aa1915e" source="https://in-situ.com/en/pub/media/support/documents/RDO_Pro-X_and_Titan_SDI-12_Guide.pdf" retrieved="2026-11-06">RDO PRO-X and RDO Titan Modbus and SDI-12 Reference Guide (rev 003, 2015-07)</document>
+    <document id="rdo-titan-manual" path="docs/pdf/rdo/RDO_Titan_Manual.pdf" text-path="docs/text/rdo/RDO_Titan_Manual.txt" pages="27" sha256="e81eb63dfe91cc6c3513c4f98f7bdf62ac53e998e508347ad201c4837452bd81" source="https://in-situ.com/pub/media/support/documents/RDO_Titan_Manual.pdf" retrieved="2026-11-06">RDO Titan Operator's Manual</document>
+    <document id="rdo-pro-sdi12" path="docs/pdf/rdo/SDI-12_Commands_RDO_PRO_Probe.pdf" text-path="docs/text/rdo/SDI-12_Commands_RDO_PRO_Probe.txt" pages="4" sha256="97f19c5ffae36ad8feed795682de99313f82a1a5625df16fb657dcdbc929322b" source="https://in-situ.com/pub/media/support/documents/SDI-12-Commands-and-RDO-PRO-Probe-Responses.pdf" retrieved="2026-11-06">SDI-12 Commands and RDO PRO Probe Responses (tech note, 2009)</document>
+    <document id="troll9500-manual" path="docs/pdf/legacy/TROLL_9500_Manual.pdf" text-path="docs/text/legacy/TROLL_9500_Manual.txt" pages="164" sha256="dbe60db8f3accfc098c3f017de36c8366e5547e964778696f6174b1333bbda9a" source="https://in-situ.com/es/pub/media/support/documents/TROLL-9500-Manual.pdf" retrieved="2026-11-06">TROLL 9500 Operator's Manual (2009)</document>
+    <document id="comm-device" path="docs/pdf/accessories-telemetry/Communication-Device_Instruction.pdf" text-path="docs/text/accessories-telemetry/Communication-Device_Instruction.txt" pages="15" sha256="a30037bcccff4dcd99c47f8fab1e4398847e174537dd8ddc71c7bcc495bf3efc" source="https://in-situ.com/pub/media/support/documents/Communication-Device_Instruction.pdf" retrieved="2026-11-06">Communication Device Instruction Sheet</document>
+    <document id="troll-com" path="docs/pdf/accessories-telemetry/TROLL_Com_Instruction_Sheet.pdf" text-path="docs/text/accessories-telemetry/TROLL_Com_Instruction_Sheet.txt" pages="8" sha256="2582ec301ef22d8c0dc1a8856074991fd3a3571f549b867b5f0b32bc7ac52492" source="https://cdn.shopify.com/s/files/1/0797/9339/files/TROLL_Com_Communication_Devices_Instruction_Sheet.pdf" retrieved="2026-11-06">TROLL Com Communication Devices Instruction Sheet</document>
+    <document id="troll-link" path="docs/pdf/accessories-telemetry/TROLL_Link_Telemetry_Manual.pdf" text-path="docs/text/accessories-telemetry/TROLL_Link_Telemetry_Manual.txt" pages="50" sha256="0925039f18fe826bb6271b3004035866135b14cb771e3f6049f3a0032bbe94de" source="https://in-situ.com/en/pub/media/support/documents/TROLL-Link-Telemetry_Manual.pdf" retrieved="2026-11-06">TROLL Link Telemetry System Operator's Manual</document>
+  </documents>
+</insitu-modbus-registry>
