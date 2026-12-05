@@ -94,7 +94,7 @@ export class SimNode {
     if (up === 'AT+VER=?' || up === 'AT+VER') return this.say(['RS485-LB US915 v1.3.2', 'OK']);
     if (up === 'AT+CFG') return this.say([...this.cfgLines(), 'OK'], 60);
     if (up === 'AT+DEUI=?') return this.say([this.devEui.match(/../g).join(' '), 'OK']);
-    if (up === 'AT+BAT=?') return this.say([String(this.battery), 'OK']);
+    if (up === 'AT+BAT=?') return this.say(['AT_ERROR']);   // as on the bench node (US915 v1.3.1): no battery command; the battery comes with each reading
     if (up === 'ATZ') { this.say(['OK']); this.locked = true; return; }
     if (up === 'AT+FDR') { this.cfg = new SimNode().cfg; this.slots = {}; return this.say(['OK']); }
     if ((m = /^AT\+CMDEAR=([0-9A-F]{1,2}),([0-9A-F]{1,2})$/.exec(up))) {

@@ -191,8 +191,8 @@ test('fake Bluetooth: AT console sends a command and shows the reply; radio line
   await click(page, 'Connect');
   const cmd = page.getByPlaceholder(/Type an AT command/);
   await cmd.waitFor({ timeout: 60000 });
-  await cmd.fill('AT+BAT=?'); await cmd.press('Enter');
-  await page.getByText('3714').first().waitFor({ timeout: 20000 });
+  await cmd.fill('AT+VER=?'); await cmd.press('Enter');
+  await page.getByText('US915 v1.3.2').first().waitFor({ timeout: 20000 });
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
@@ -243,6 +243,9 @@ test('practice mode: quick setup with a native instrument (Level TROLL 500)', { 
   await page.locator('.wiz-nav button.primary').click();
   await click(page, 'Program the node');
   await page.getByText('Test reading worked').waitFor({ timeout: 600000 });
+  // The node has no battery command; the battery comes from the test reading and goes into the saved record.
+  const bat = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('sondesetup.devices.v1')) || {}).map(d => JSON.stringify(d)).join(' '));
+  assert.match(bat, /3\.714/);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });

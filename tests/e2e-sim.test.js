@@ -29,7 +29,7 @@ test('full onboarding: login, identify, scan, program, test reading, decode', as
   const login = await s.login('123456');
   assert.ok(login.ok); assert.match(login.version, /v1\.3\.2/);
   const node = await wf.nodeInfo();
-  assert.equal(node.devEui, 'A840410000000000'); assert.equal(node.batteryV, 3.714); assert.equal(node.cfg.PARITY, '0');
+  assert.equal(node.devEui, 'A840410000000000'); assert.equal(node.batteryV, null);   // no AT+BAT on this firmware assert.equal(node.cfg.PARITY, '0');
 
   await wf.ensureSerial();
   assert.equal(sim.cfg.PARITY, '2'); assert.equal(sim.cfg.BAUDR, '19200');

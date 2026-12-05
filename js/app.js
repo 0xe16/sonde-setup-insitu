@@ -9,7 +9,7 @@ import * as store from './store.js';
 import { isDevEui, isEuiFilter, EUI_MASK } from './sticker.js';
 // Release shown on the Home page, so a technician can say which version they have. Raise it with every release
 // (it matches the zip name, SondeSetup-InSitu-v<VERSION>.zip).
-export const VERSION = '24';
+export const VERSION = '25';
 export const RELEASED = '2026-12-04';
 export const BUILD = 12;          // bump in session.js, workflow.js, app.js, planner.js and main.js together
 

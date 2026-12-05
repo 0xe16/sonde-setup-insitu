@@ -163,7 +163,8 @@ Bench, December 2026: Aqua TROLL 500 on an RS485-LB (US915, v1.3.1), over Blueto
 
 Confirmed: `AT+CMDEAR=1,15`; `AT+COMMANDx=?` / `AT+DATACUTx=?` readback format; `AT+GETSENSORVALUE=0` output (`Payload  = ...` line);
 `AT+PLDTA` record format (`0001-0002 date time length bytes...`, lines may be split); sonde write replies echo the register number
-(address + 1); status codes 0-7 (In-Situ RDO PRO-X/Titan Modbus guide, section 4.3); a 0.0 value can come with status 4 (warm-up).
+(address + 1); status codes 0-7 (In-Situ RDO PRO-X/Titan Modbus guide, section 4.3); a 0.0 value can come with status 4 (warm-up);
+`AT+BAT=?` answers `AT_ERROR` on this firmware, so the node battery is taken from the test reading (first two bytes of every message).
 
 Not yet verified:
 

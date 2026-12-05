@@ -197,7 +197,7 @@ const RENDER = {
         h('dt', {}, 'Node ID'), h('dd', {}, h('code', {}, eui || 'unknown')),
         h('dt', {}, 'Firmware'), h('dd', {}, n.version || 'unknown', ' ',
           n.version ? (versionAtLeast(n.version, '1.3.0') ? h('span', { class: 'badge ok' }, 'offline data logging supported') : h('span', { class: 'badge warn' }, 'older than 1.3.0: no offline data log')) : null),
-        h('dt', {}, 'Battery'), h('dd', {}, n.batteryV ? n.batteryV.toFixed(3) + ' V' : 'not reported'),
+        h('dt', {}, 'Battery'), h('dd', {}, n.batteryV ? n.batteryV.toFixed(3) + ' V' + (n.batteryFromTest ? ' (from the test reading)' : '') : h('span', { class: 'muted' }, 'Shown after the test reading')),
         h('dt', {}, 'Reporting interval'), h('dd', {}, inf.intervalMin ? intervalText(inf.intervalMin) : 'unknown'),
         h('dt', {}, 'Already collecting'), h('dd', {}, inf.readings.length ? inf.readings.map(u => readingName(getModel(inf.model), u)).join(', ') + (inf.model ? ' (' + getModel(inf.model).name + ')' : '') : inf.addresses.length ? 'registers ' + inf.addresses.map(a => a + 1).join(', ') + ' (model not recognised)' : 'nothing yet'))),
       mismatch ? h('div', { class: 'note warn' }, 'This node reports node ID ' + eui + ', but you entered ' + W.ident.devEui + '. Make sure you are connected to the right node.') : null,
@@ -603,7 +603,12 @@ async function testReading() {
   const est = sampleSeconds(W.plan.layout, W.warmupMs);
   const r = await runBusy('Taking a test reading', b => wf.testRead(W.plan.layout, W.warmupMs, { signal: b.signal }),
     { target, estimate: 'about ' + est + ' s', onRetry: testReading });
-  if (r) { W.test = r; if (r.ok) saveSystem(); }
+  if (r) {
+    // Most node firmware has no battery command (AT+BAT=? gives AT_ERROR), but every reading starts with the battery.
+    const bat = r.decoded?.BatV;
+    if (W.node && bat > 1 && bat < 5) { W.node.batteryV = bat; W.node.batteryFromTest = true; }
+    W.test = r; if (r.ok) saveSystem();
+  }
   refresh();
 }
 
@@ -646,6 +651,7 @@ function renderProgram() {
         h('button', { onclick: () => { W.test = { ...t, acknowledged: true }; go(W.i + 1); } }, 'Finish anyway')))) : null,
     t?.extraBytes > 0 ? h('div', { class: 'note warn' }, 'The message has ' + t.extraBytes +
       ' more byte' + (t.extraBytes > 1 ? 's' : '') + ' than expected at the end, even though the slots were cleared first. Your readings decode correctly. Open the AT console, send AT+CFG and check for reading slots you did not choose.') : null,
+    t?.decoded?.BatV > 1 && t.decoded.BatV < 3.3 ? h('div', { class: 'note warn' }, 'The node battery is low (' + t.decoded.BatV.toFixed(2) + ' V). Readings may fail when the booster draws current. Replace or charge the battery before leaving the site.') : null,
     t ? testTable(t) : null,
     t?.ok ? recordCheck() : null,
     h('div', { class: 'card' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h3', { style: { margin: 0 } }, 'Settings'),

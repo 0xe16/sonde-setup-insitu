@@ -47,25 +47,25 @@ test('reconnects without the device list, and with exactly one listener (no doub
   const b = await open(); await b.s.login('123456');
   assert.equal(bt.chooserShown, 1, 'device list shown again');
   b.log.length = 0;
-  await b.s.exchange('AT+BAT=?');
-  assert.equal(b.log.filter(e => e.type === 'rx' && e.text === '3714').length, 1);
-  assert.equal(a.log.filter(e => e.type === 'rx' && e.text === '3714').length, 0, 'old session still receiving');
+  await b.s.exchange('AT+DEUI=?');
+  assert.equal(b.log.filter(e => e.type === 'rx' && e.text === 'A8 40 41 00 00 00 00 00').length, 1);
+  assert.equal(a.log.filter(e => e.type === 'rx' && e.text === 'A8 40 41 00 00 00 00 00').length, 0, 'old session still receiving');
 });
 
 test('a Bluetooth write that never finishes is given up after 5 s, and later writes still go out', async () => {
   const { dev, open } = await rig();
   const { s } = await open(); await s.login('123456');
   dev.opts.stallWrite = true;
-  const r = await s.exchange('AT+BAT=?');
+  const r = await s.exchange('AT+DEUI=?');
   assert.equal(r.ok, false); assert.equal(r.writeError?.code, 'WRITE_TIMEOUT');
-  assert.ok((await s.exchange('AT+BAT=?')).ok);
+  assert.ok((await s.exchange('AT+DEUI=?')).ok);
 });
 
 test('radio lines in the middle of a reply are ignored, and a late answer is still caught', async () => {
   const { open } = await rig({ radioEvery: 1, radioDelayMs: 150 });   // answer 150 ms late, timeout is 80 ms
   const { s, log } = await open(); await s.login('123456');
-  const r = await s.exchange('AT+BAT=?');
-  assert.ok(r.ok); assert.equal(r.value, '3714');
+  const r = await s.exchange('AT+DEUI=?');
+  assert.ok(r.ok); assert.equal(r.value, 'A8 40 41 00 00 00 00 00');
   assert.ok(log.some(e => e.type === 'radio' && /UpLinkCounter/.test(e.text)));
   assert.ok(!r.lines.some(l => /TX on freq|txDone|rxTimeout/.test(l)));
 });
@@ -78,7 +78,7 @@ test('button press: link drops, node busy; reconnect and login wait it out', asy
   const b = await open();
   const l = await b.s.login('123456');           // PIN goes unanswered while busy (console was still unlocked)
   assert.ok(l.ok, l.code);
-  assert.ok((await b.s.exchange('AT+BAT=?')).ok);
+  assert.ok((await b.s.exchange('AT+DEUI=?')).ok);
   assert.equal(sim.datalog.length, 1);            // the button press sent an uplink, which stored a record
 });
 
@@ -86,7 +86,7 @@ test('AT_BUSY_ERROR is retried every 3 s until the node is free', async () => {
   const { sim, open } = await rig();
   const { s, log } = await open(); await s.login('123456');
   sim.busyUntil = Date.now() + 15000 * k;
-  const r = await s.exchange('AT+BAT=?');
+  const r = await s.exchange('AT+DEUI=?');
   assert.ok(r.ok); assert.ok(log.filter(e => /busy/.test(e.text || '')).length >= 2);
 });
 
@@ -94,7 +94,7 @@ test('PIN expiry: the password is sent again before the command, never a command
   const { sim, open } = await rig({ pinExpiryMs: 5 * 60000 * k });
   const { s, log } = await open(); await s.login('123456');
   await wait(5 * 60000 * k + 50);
-  const r = await s.exchange('AT+BAT=?');
+  const r = await s.exchange('AT+DEUI=?');
   assert.ok(r.ok);
   assert.ok(!log.some(e => /Incorrect/.test(e.text || '')), 'a command was taken as a password');
   assert.equal(sim.locked, false);
@@ -120,7 +120,7 @@ test('node restart: banner noticed, password sent again automatically', async ()
   const { s, log } = await open(); await s.login('123456');
   sim.restart(); await wait(20);
   assert.ok(log.some(e => /restarted/.test(e.text || '')));
-  assert.ok((await s.exchange('AT+BAT=?')).ok);
+  assert.ok((await s.exchange('AT+DEUI=?')).ok);
 });
 
 test('keep-alive: a quiet AT+VER=? after 20 s idle', async () => {
