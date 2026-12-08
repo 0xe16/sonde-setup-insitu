@@ -120,7 +120,9 @@ async function guidedSetup(page, { fakeBle = false, recordCheck = false } = {}) 
   await step('Program'); await click(page, 'Program the node');
   await page.getByText('Test reading worked').waitFor({ timeout: 600000 });
   problems.push(...await audit(page, 'setup/after test'));
-  if (recordCheck) {             // optional second check: button press drops the link, reconnect, read the stored message
+  // The record check is hidden until AT+PLDTA=10,0 is confirmed on the bench (SHOW_RECORD_CHECK in setup.js).
+  assert.equal(await page.getByText('Optional second check').count(), 0);
+  if (recordCheck && await page.getByText('Optional second check').count()) {   // runs again once the check is shown
     await page.getByText('Optional second check').click();
     await click(page, 'Press the node button (practice)');
     // The page stays on Program & test: a reconnect box appears inside the check, password already filled in.

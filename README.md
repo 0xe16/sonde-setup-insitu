@@ -108,7 +108,7 @@ The app also shows the peak battery current and warns above the TTN fair-use lim
 - **Never write onto unknown state.** Every programming run erases all 15 slots (`AT+CMDEAR=1,15`, hex `1,F` as fallback), writes every slot, then reads each one back. If the erase is refused, nothing is written and the app stops with a plain explanation. Other node settings that already match are left alone.
 - **A timeout never means "not there".** Only a Modbus exception (or a block reporting another parameter) marks a reading as not on the instrument. No answer in time is shown as "No answer in time" with a retry, and does not count against a model during identification.
 - **Config ID:** an 8-character fingerprint of the node commands (FNV-1a). Shown on the finished page, in the PDF record, the saved system, the CSV and at the top of each decoder, so paperwork, decoder and node can be matched.
-- `js/workflow.js` applies the plan, reads every setting back, and finishes with `AT+GETSENSORVALUE=0` at the production `AT+5VT`, so the test matches the field. An optional second check reads back the node's stored copy of a real message (`AT+PLDTA=10,0`, after a short button press).
+- `js/workflow.js` applies the plan, reads every setting back, and finishes with `AT+GETSENSORVALUE=0` at the production `AT+5VT`, so the test matches the field. An optional second check reads back the node's stored copy of a real message (`AT+PLDTA=10,0`, after a short button press). It is hidden for now (`SHOW_RECORD_CHECK` in `js/views/setup.js`) until item 1 below is confirmed.
 
 ## Bluetooth and the node console (bench rules from the SDI-12 project)
 

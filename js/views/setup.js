@@ -624,6 +624,9 @@ async function longerWarmup() {
 // Sensor serial numbers: hidden for now. On a real Aqua TROLL 500 the documented serial register (block offset 6)
 // is refused with error code 128 even right after a good reading; waiting on In-Situ support. Code kept for later.
 const SHOW_SERIAL_OPTION = false;
+// "Optional second check" (read the node's stored copy of a real message): hidden until the bench confirms which
+// records AT+PLDTA=10,0 lists (oldest or newest). If it lists the oldest, the check would wrongly say "not found".
+const SHOW_RECORD_CHECK = false;
 
 function renderProgram() {
   if (!W.plan) return h('div', {}, h('h2', {}, 'Program & test'), h('p', {}, 'Working out what needs to change…'), h('button', { onclick: preparePlan }, 'Try again'));
@@ -653,7 +656,7 @@ function renderProgram() {
       ' more byte' + (t.extraBytes > 1 ? 's' : '') + ' than expected at the end, even though the slots were cleared first. Your readings decode correctly. Open the AT console, send AT+CFG and check for reading slots you did not choose.') : null,
     t?.decoded?.BatV > 1 && t.decoded.BatV < 3.3 ? h('div', { class: 'note warn' }, 'The node battery is low (' + t.decoded.BatV.toFixed(2) + ' V). Readings may fail when the booster draws current. Replace or charge the battery before leaving the site.') : null,
     t ? testTable(t) : null,
-    t?.ok ? recordCheck() : null,
+    t?.ok && SHOW_RECORD_CHECK ? recordCheck() : null,
     h('div', { class: 'card' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h3', { style: { margin: 0 } }, 'Settings'),
       h('label', { class: 'check small' }, showCmds, h('span', {}, 'Show AT commands'))), list));
 }
